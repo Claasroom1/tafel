@@ -284,8 +284,8 @@ B.koord.schnell = [
 const TEILE = reihe(1, 40, 1).concat([100]); /* jede Teilung bis 40, dazu Hundertstel */
 B.bruchkreis.schnell = [q('◔ ▦ Kreis / Kästchen / beide', d => { d.darst = { kreis: 'kaestchen', kaestchen: 'beide', beide: 'kreis' }[d.darst || 'kreis']; return d; }),
   q('⇄ neben / unter', d => { d.lage = d.lage === 'unter' ? 'neben' : 'unter'; return d; }),
-  zw('Teile (Nenner)', 'n', () => TEILE, (d, v) => { d.n = v; d.k = Math.min(+d.k, v); return d; }), zw('gefärbt (Zähler)', 'k', d => reihe(0, +d.n, 1)), q('Bruch zeigen', d => { d.zeigen = !d.zeigen; return d; })];
-B.bruchstreifen.schnell = [zw('Teile (Nenner)', 'n', () => TEILE, (d, v) => { d.n = v; d.k = Math.min(+d.k, v); return d; }), zw('gefärbt (Zähler)', 'k', d => reihe(0, +d.n, 1)),
+  zw('Zähler (gefärbt)', 'k', d => reihe(0, +d.n, 1)), zw('Nenner (Teile)', 'n', () => TEILE, (d, v) => { d.n = v; d.k = Math.min(+d.k, v); return d; }), q('Bruch zeigen', d => { d.zeigen = !d.zeigen; return d; })];
+B.bruchstreifen.schnell = [zw('Zähler (gefärbt)', 'k', d => reihe(0, +d.n, 1)), zw('Nenner (Teile)', 'n', () => TEILE, (d, v) => { d.n = v; d.k = Math.min(+d.k, v); return d; }),
   q('Bruch zeigen', d => { d.zeigen = !d.zeigen; return d; })];
 B.loesung.schnell = [q('👁 Aufdecken / zudecken', d => { d.offen = !d.offen; return d; })];
 B.uhr.schnell = [zw('Stunde', 'h', () => reihe(0, 23, 1)), zw('Minute', 'm', d => reihe(0, 55, 5).concat([+d.m])),

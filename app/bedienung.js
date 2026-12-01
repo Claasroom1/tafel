@@ -1,0 +1,395 @@
+// Tafel-App 2 – neue Bedienung: Dock (unten/oben) oder Randleiste (links/rechts), Optionsleiste, Seiten, Einfügen mit Suche, Startseite.
+// Wird VOR oberflaeche.js geladen und stellt nur T.bd bereit; auf die inneren Funktionen greift es über T.int zu.
+'use strict';
+(function () {
+const $ = id => document.getElementById(id), h = (...a) => T.h(...a), S = T.S;
+const bd = T.bd = {}, I = () => T.int;
+const rand = () => !!T.opts.leisteSeite;
+
+/* ---------- Symbole für die Leiste (ein Strich, eine Größe) ---------- */
+const P = T.SYM; // symbole.js
+bd.leistenSymbole = sv => ({ stift: sv(P.stift), feder: sv(P.feder), marker: sv(P.marker), hervor: sv(P.zeigen), radierer: sv(P.schwamm), auswahl: sv(P.auswahl), hand: sv(P.verschieben), form: sv(P.formen), text: sv(P.text),
+  geodreieck: sv(P.geodreieck), einfuegen: sv(P.plus), classroom: sv(P.klasse), undo: sv(P.zurueck), redo: sv(P.vor), wischen: sv(P.besen), aufgaben: sv(P.rechnen), favoriten: sv(P.stern), links: sv(P.links), rechts: sv(P.rechts), plus: sv(P.plus) });
+const sym = (n, cls) => h('span', { class: 'sy' + (cls ? ' ' + cls : ''), html: T.symSvg(n) });
+bd.sym = sym;
+
+/* ---------- Rahmen: Kopf links/rechts, Optionsleiste, Seiten ---------- */
+let gebaut = false;
+function rahmen() {
+  if (gebaut) return; gebaut = true;
+  addEventListener("scroll", () => { if (scrollX || scrollY) scrollTo(0, 0); if (document.body.scrollLeft || document.body.scrollTop) { document.body.scrollLeft = 0; document.body.scrollTop = 0; } }, { capture: true, passive: true }); /* nichts darf die Seite verschieben */
+  const tb = $('topbar'), links = h('div', { id: 'tLinks', class: 'tfeld' }), rechts = h('div', { id: 'tRechts', class: 'tfeld' }), lager = h('div', { id: 'tLager' });
+  const beschr = tb.querySelector('.tblabel');
+  $('bArchiv').innerHTML = ''; $('bArchiv').append(sym('menue')); $('bArchiv').setAttribute('aria-label', 'Tafel-Menü');
+  links.append($('bArchiv'), $('titel'), $('ablageInfo'), $('status'));
+  const suche = h('button', { class: 'tb', id: 'bSuche', title: 'Suchen: Vorlagen, Erklärungen, Aufgaben, Werkzeuge, Einstellungen (Strg+K)', onclick: () => bd.suche() }, sym('suche'), h('span', { class: 'tbtxt' }, 'Suchen'));
+  const pr = $('bPraes'); pr.innerHTML = ''; pr.append(sym('play'), h('span', { class: 'tbtxt' }, 'Präsentieren'));
+  const mehr = h('button', { class: 'tb', id: 'bMehr', title: 'Mehr: Video, Animation, Import und Export, Ansicht, Einstellungen, Hilfe', onclick: e => bd.mehr(e.currentTarget) }, sym('mehr'));
+  const vid = $('bVideo'); vid.innerHTML = ''; vid.append(sym('kamera'), h('span', { class: 'tbtxt' }, 'Video'));
+  rechts.append($('stiftInfo'), suche, pr, mehr);
+  lager.append(beschr, vid, $('bSave'), $('bExport'), $('bAnim'), $('bThema'), $('bSettings'), $('bFull'));
+  tb.innerHTML = ''; tb.append(links, h('span', { class: 'spacer' }), rechts, lager);
+  document.body.append(h('div', { id: 'kontext' }), h('div', { id: 'seitenPille', class: 'tfeld' }), h('div', { id: 'zoomPille', class: 'tfeld' }), h('div', { id: 'film', class: 'tfeld' }));
+  $('nav').append(h('button', { id: 'navFest', onclick: () => bd.festUm() }));
+  for (const id of ['kontext', 'seitenPille', 'zoomPille', 'film']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+  /* auf der Tafel weiterarbeiten schließt das Optionsfeld und macht die Seitenleiste schmal (nochmals aufs Werkzeug tippen öffnet es wieder) */
+  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (S.tool !== 'auswahl' && !kAus) { kAus = true; kSig = ''; bd.kontext(); } }, true);
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.board) { e.preventDefault(); bd.suche(); } });
+}
+const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome', 'navFolie'];
+bd.vorLeiste = () => { rahmen(); for (const id of NAV) { const el = $(id); if (el) $('nav').append(el); } for (const id of ['seitenPille', 'zoomPille', 'film']) $(id).innerHTML = ''; };
+let selHaken = false;
+bd.nachLeiste = () => {
+  if (!selHaken && T.placeSelBar) { selHaken = true; const alt = T.placeSelBar; T.placeSelBar = a => { alt(a); bd.kontext(); }; }
+  document.body.classList.add('navInLeiste');
+  const teile = ['t_prev', 'seiteBtn', 't_next', 't_neu'].map($).filter(Boolean), zoom = NAV.map($).filter(Boolean);
+  zoom.forEach(z => z.classList.add('nav-in'));
+  festZeigen(); setzeSym('navAlles', 'alles'); setzeSym('navHome', 'start'); if ($('navFolie')) setzeSym('navFolie', 'folie');
+  if (rand()) { const liste = h('div', { id: 'filmListe' }); $('film').append(h('div', { class: 'film-kopf' }, h('button', { id: 'filmAuf', class: 'nav-in', onclick: () => filmGross(!$('film').classList.contains('gross')) }, sym('links')), ...teile.slice(0, 3)), liste, teile[3], h('div', { class: 'film-zoom' }, ...zoom)); filmSig = ''; filmGross($('film').classList.contains('gross')); film(); }
+  else { /* Dock: Seiten antippen klappt die große Seitenliste darüber auf */
+    $('seitenPille').append(teile[0], teile[1], teile[2], teile[3], h('button', { id: 'filmAuf', class: 'nav-in', onclick: () => filmGross(!$('film').classList.contains('gross')) }, sym('hoch2')));
+    $('zoomPille').append(...zoom); $('film').append(h('div', { id: 'filmListe' })); filmSig = ''; filmGross(false); }
+  kSig = ''; bd.kontext();
+};
+const setzeSym = (id, n) => { const b = $(id); if (b && b.dataset.sy !== n) { b.dataset.sy = n; b.innerHTML = ''; b.append(sym(n)); } };
+/* ---------- Ansicht feststellen: Zoomen und Verschieben der Tafel sperren (gilt für alle Seiten dieser Tafel, wird mit ihr gespeichert) ---------- */
+let festToast = 0, festPuls = 0;
+const istFest = () => !!(S.board && S.board.ansichtFest);
+/* laut: ausdrücklich angetippt (Anfang, Alles zeigen …) – sonst nur kurz das Schloss hervorheben */
+T.ansichtFest = laut => {
+  if (!istFest()) return false; const b = $('navFest'), t = performance.now();
+  if (b && t - festPuls > 600) { festPuls = t; b.classList.remove('puls'); void b.offsetWidth; b.classList.add('puls'); }
+  if (laut && t - festToast > 2500) { festToast = t; I().toast('Die Ansicht ist festgestellt. Zum Lösen das Schloss antippen.', 2400); }
+  return true;
+};
+function festZeigen() {
+  const b = $('navFest'); if (!b) return; const an = istFest(), key = an + '|' + rand(); if (b.dataset.k === key) return; b.dataset.k = key;
+  b.innerHTML = ''; b.append(sym(an ? 'schloss' : 'offen'), h('span', { class: 'fest-text' }, an ? 'Festgestellt' : 'Feststellen')); b.classList.toggle('on', an); b.setAttribute('aria-pressed', an);
+  b.title = an ? 'Ansicht ist festgestellt – antippen löst Zoomen und Verschieben' : 'Ansicht feststellen: Zoomen und Verschieben der Tafel sperren';
+  for (const id of ['navAlles', 'navHome', 'zoomInfo']) if ($(id)) $(id).classList.toggle('gesperrt', an);
+}
+bd.festUm = () => {
+  if (!S.board) return; if (istFest()) delete S.board.ansichtFest; else S.board.ansichtFest = true;
+  S.dirty = true; if (T.onChange) T.onChange(); festZeigen(); kSig = ''; bd.kontext();
+  I().toast(istFest() ? 'Ansicht festgestellt: Zoomen und Verschieben sind gesperrt.' : 'Ansicht gelöst: Zoomen und Verschieben gehen wieder.', 2200);
+};
+bd.seiteHinweis = () => '<span class="sy">' + T.symSvg('palette') + '</span>';
+/* Seitenvorschau am Rand – nur in Schreibpausen und nur, wenn sich etwas geändert hat */
+let filmSig = '';
+const filmBilder = new WeakMap();
+function film() {
+  if (!S.board || !$('filmListe') || (!rand() && !$('film').classList.contains('gross'))) return;
+  const p = S.board.pages, sig = S.page + '|' + p.length + '|' + p.map(x => (x.id || '') + x.items.length + x.bg + (x.titel || '')).join(';');
+  if (sig === filmSig) return; filmSig = sig;
+  const l = $('filmListe'), oben = l.scrollTop; l.innerHTML = '';
+  const k = (s, t, fn, aus) => h('button', { class: 'film-k', title: t, 'aria-label': t, disabled: !!aus, onclick: fn }, sym(s));
+  const schiebe = (i, d) => { T.snap(); const P = S.board.pages, akt = P[S.page]; [P[i], P[i + d]] = [P[i + d], P[i]]; I().gotoPage(P.indexOf(akt)); filmSig = ''; film(); };
+  p.forEach((pg, i) => {
+    const key = pg.items.length + '|' + pg.bg + '|' + (pg.items.length ? pg.items[pg.items.length - 1].id : ''), alt = filmBilder.get(pg); let bild = alt && alt.key === key ? alt.bild : null;
+    if (!bild) { try { bild = T.seitenBild(pg, 112, 66); bild.style.cssText = ''; filmBilder.set(pg, { key, bild }); const b0 = bild; I().ensureImages(pg).then(() => setTimeout(() => T.wennRuhig('film' + i, () => { try { const n = T.seitenBild(pg, 112, 66), x = b0.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, b0.width, b0.height); x.drawImage(n, 0, 0); } catch (e) {} }, 400), 200)); } catch (e) { bild = h('span'); } }
+    l.append(h('div', { class: 'film-seite' + (i === S.page ? ' on' : '') },
+      h('button', { class: 'film-bild', title: 'Seite ' + (i + 1) + (pg.titel ? ': ' + pg.titel : ''), onclick: () => { filmGross(true); if (i !== S.page) I().gotoPage(i); } }, bild, h('span', {}, h('b', {}, String(i + 1)), pg.titel ? ' ' + pg.titel : '')),
+      h('div', { class: 'film-akt' }, k('hoch', 'Seite nach oben', () => schiebe(i, -1), i === 0), k('runter', 'Seite nach unten', () => schiebe(i, 1), i === p.length - 1),
+        k('kopie', 'Seite duplizieren', () => { if (i !== S.page) I().gotoPage(i); I().seiteDuplizieren(); filmSig = ''; film(); }),
+        k('muell', 'Seite löschen', async () => {
+          if (pg.items.length && !await I().frage('Seite ' + (i + 1) + (pg.titel ? ' „' + pg.titel + '“' : '') + ' löschen?\n\nMit „Zurück“ lässt sie sich wiederherstellen.', { ok: 'Löschen' })) return;
+          I().seitenEntfernen([pg]); filmSig = ''; film(); }))));
+  });
+  l.scrollTop = oben; const on = l.querySelector('.on');
+  if (on) { if (on.offsetTop < l.scrollTop) l.scrollTop = on.offsetTop; else if (on.offsetTop + on.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = on.offsetTop + on.offsetHeight - l.clientHeight; }
+}
+/* schmal am Rand; antippen macht die Leiste groß (Löschen, Duplizieren, Umsortieren), auf der Tafel weiterarbeiten macht sie wieder schmal */
+function filmGross(an) {
+  const f = $('film'); if (!f) return; const b = $('filmAuf'), war = f.classList.contains('gross'); f.classList.toggle('gross', an);
+  f.style.cssText = ''; if (an && !rand()) { const r = $('seitenPille').getBoundingClientRect(), oben = r.top > innerHeight / 2; f.style.left = T.clamp(r.left, 8, innerWidth - 292) + 'px'; f.style.right = 'auto'; f.style.bottom = oben ? (innerHeight - r.top + 8) + 'px' : 'auto'; f.style.top = oben ? 'auto' : (r.bottom + 8) + 'px'; f.style.maxHeight = (oben ? r.top - 84 : innerHeight - r.bottom - 20) + 'px'; filmSig = ''; film(); }
+  
+  if (b) { b.title = an ? 'Seitenleiste schmal' : 'Seitenleiste groß: Seiten löschen, duplizieren, umsortieren'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', an); }
+  if (an && !war) setTimeout(() => { const on = document.querySelector('#filmListe .on'), l = $('filmListe'); if (on && l) l.scrollTop = Math.max(0, on.offsetTop - 40); }, 30);
+}
+bd.hinweis = () => { if (!gebaut || !S.board) return; festZeigen(); if (rand() || $('film').classList.contains('gross')) T.wennRuhig('film', film, 500); };
+let lage = '';
+bd.lageNeu = () => { rahmen(); const l = T.opts.leisteSeite || (T.opts.leisteOben ? 'oben' : 'unten'); if (lage && l !== lage && $('t_stift')) I().buildToolbar(); lage = l; };
+/* Umschalter A (Dock) / B (Randleiste) */
+bd.setBedienung = art => {
+  const o = T.opts;
+  if (art === 'rand') { o.leisteSeite = o.randSeite || 'links'; } else { if (o.leisteSeite) o.randSeite = o.leisteSeite; delete o.leisteSeite; o.leisteOben = false; }
+  T.saveOpts(); if (I().dockArt) I().schliesseDock(); T.closePops(); I().leisteLage();
+  if ($('archiv').style.display !== 'none' && $('archiv').children.length) I().archiv();
+  I().toast(art === 'rand' ? 'Bedienung: Randleiste' : 'Bedienung: Dock unten', 1600);
+};
+bd.bedienWahl = nachher => h('div', { class: 'bedienwahl' }, ...[['dock', 'Dock', 'Leiste unten, Einfügen von unten'], ['rand', 'Randleiste', 'Leiste am Rand, Seiten als Vorschau']].map(([a, n, t]) =>
+  h('button', { class: 'bw' + ((rand() ? 'rand' : 'dock') === a ? ' on' : ''), onclick: () => { bd.setBedienung(a); nachher && nachher(); } }, h('span', { class: 'bw-bild ' + a }), h('b', {}, n), h('small', {}, t))));
+
+/* ---------- ⋯ Mehr ---------- */
+bd.mehr = el => {
+  const z = (s, t, fn, hint) => h('button', { class: 'big mz', title: hint || '', onclick: e => { const a = e.currentTarget; if (fn.length) fn(a); else { T.closePops(); fn(); } } }, sym(s), t);
+  const thema = T.opts.thema || 'auto';
+  const tq = (v, t) => h('button', { class: 'chip' + (thema === v ? ' on' : ''), onclick: () => { T.setThema(v); bd.mehr(el); bd.mehr(el); } }, t);
+  I().openPop(el, h("div", { class: "mehr-liste" }, h("div", { class: "mehr-zwei" },
+    z('kamera', 'Video und Aufnahme', () => $('bVideo').onclick({ currentTarget: el })), z('zauber', 'Animation', () => $('bAnim').click(), 'Effekte und Reihenfolge der Seite'),
+    z('tausch', 'Import und Export', () => I().exportPop(el)), z('sichern', 'Speichern als …', () => $('bSave').onclick({ currentTarget: el })),
+    z('stern', T.opts.palette ? 'Favoritenleiste ausblenden' : 'Favoritenleiste zeigen', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette)),
+    $("bFull").style.display === "none" ? "" : z("vollbild", "Vollbild", () => $("bFull").click()), T.hausaufgabenheft ? z("buch", "Aufgaben und Notizen", () => T.hausaufgabenheft()) : "", z("wechsel", "Bedienseite wechseln", () => $("navSeite").click(), "Pult links, Mitte oder rechts"),
+    z("regler", "Einstellungen", () => I().settingsDialog()), T.hilfe ? z("hilfe", "Hilfe und Lernvideos", () => T.hilfe()) : ""),
+    h('h4', {}, 'Ansicht'), h('div', { class: 'row' }, tq('hell', 'Hell'), tq('dunkel', 'Dunkel'), tq('auto', 'Automatisch')),
+    h('h4', {}, 'Bedienung'), bd.bedienWahl(() => T.closePops())));
+};
+
+/* Vorhang bedeckt die ganze Tafel; die Randleiste bleibt frei */
+bd.vorhangFlaeche = () => { const l = T.opts.leisteSeite === 'links' ? $('toolbar').offsetWidth : 0, r = T.opts.leisteSeite === 'rechts' ? $('toolbar').offsetWidth : 0, ox = Math.max(l, T.ox); return [ox, 0, innerWidth - ox - r, innerHeight]; };
+/* ---------- Optionsleiste: zeigt nur, was zum gewählten Werkzeug gehört ---------- */
+let kSig = '', kAus = false;
+bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; kSig = ''; bd.kontext(); };
+bd.kontext = () => {
+  const k = $('kontext'); if (!k || !T.int) return;
+  const X = I(), t = S.tool, selN = S.sel ? [...S.sel.ids].join() : '', fk = X.curKind() === 'marker' ? 'marker' : 'stift', gk = X.curKind();
+  const zu = !S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t);
+  const sig = zu ? 'zu' : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, istFest(), document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() : ''].join('|');
+  if (sig === kSig) return; kSig = sig;
+  k.classList.toggle('auf', !zu); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
+  const alt = { f: $('farben'), g: $('groessen') };
+  for (const e of [alt.f, alt.g]) if (e) $('tLager').append(e);
+  k.innerHTML = '';
+  const tr = () => h('i', { class: 'tr' }), kn = (txt, on, fn, title, s) => h('button', { class: 'ko' + (on ? ' on' : ''), title: title || '', onclick: fn }, s ? sym(s) : '', txt ? h('span', {}, txt) : '');
+  const neu = () => { kSig = ''; X.updateToolbar(); bd.kontext(); };
+  const setzeArt = a => () => { S.stiftArt = a; T.opts.stiftArt = a; T.saveOpts(); X.setTool('stift'); neu(); };
+  const farben = () => { const f = alt.f; f.innerHTML = ''; f.append(...X.leisteFarben(fk).map(c => h('button', { class: 'sw' + (S.farbe[fk] === c ? ' on sw-aktuell' : '') + (X.sehrDunkel(c) ? ' dunkel' : ''), style: { background: c }, title: 'Farbe', 'aria-label': 'Farbe ' + c, onclick: () => { S.farbe[fk] = c; if (S.tool !== fk && S.tool !== 'text') X.setTool(fk); neu(); T.renderOver(); } })),
+    X.leisteFarben(fk).includes(S.farbe[fk]) ? '' : h('button', { class: 'sw on sw-aktuell', style: { background: S.farbe[fk] }, title: 'Aktuelle Farbe', onclick: e => X.farbAuswahl(e.currentTarget, fk) }),
+    h('button', { class: 'sw bunt', title: 'Weitere Farben', 'aria-label': 'Weitere Farben', onclick: e => X.farbAuswahl(e.currentTarget, fk) })); return f; };
+  const staerken = () => { const g = alt.g; g.innerHTML = ''; g.append(...X.GROESSEN[gk].map((w, n) => { const d = gk === 'radierer' ? 8 + n * 5 : Math.min(26, Math.max(5, gk === 'marker' ? w / 2.6 : w * 1.5));
+    return h('button', { class: 'sz' + (S.groesse[gk] === w ? ' on' : ''), title: (gk === 'radierer' ? 'Schwammgröße ' : 'Stärke ') + X.STAERKE_NAME[n], onclick: () => { S.groesse[gk] = w; neu(); } }, h('i', { class: gk === 'radierer' ? 'ring' : '', style: { width: d + 'px', height: d + 'px' } }), h('span', {}, X.STAERKE_NAME[n])); })); return g; };
+  const effekte = { schatten: 'Schatten', graffiti: 'Graffiti', neon: 'Neon', regenbogen: 'Regenbogen', glitzer: 'Glitzer', gold: 'Gold', galaxie: 'Galaxie', umriss: 'Umriss' };
+  if (t === 'stift' || t === 'marker') {
+    if (X.laserAn()) { k.append(h('span', { class: 'ko-text' }, 'Laserpointer: zeigen, die Spur verschwindet'), kn('Laser aus', false, () => { S.stiftArt = S.vorLaser || 'normal'; X.setTool('stift'); neu(); })); return; }
+    const mk = t === 'marker';
+    k.append(h('div', { class: 'ko-gr' }, kn('Stift', !mk && S.stiftArt !== 'kalli', setzeArt('normal'), 'Druckempfindlicher, runder Stift', 'stift'), kn('Feder', !mk && S.stiftArt === 'kalli', setzeArt('kalli'), 'Kalligrafie-Feder', 'feder'), kn('Textmarker', mk, () => { X.setTool('marker'); neu(); }, 'Durchsichtig, liegt unter der Schrift', 'marker')), tr(), farben(), tr(), staerken(), tr(),
+      h('div', { class: 'ko-gr' }, kn('Formen erkennen', !T.opts.formAus, () => { T.opts.formAus = !T.opts.formAus; T.saveOpts(); neu(); I().toast(T.opts.formAus ? 'Formerkennung aus' : 'Formerkennung an: Form zeichnen und den Stift kurz halten', 2600); }, 'Form zeichnen, Stift kurz halten'),
+      kn(effekte[T.opts.stiftEffekt] || 'Effekt', !!T.opts.stiftEffekt, e => { const n = e.currentTarget; X.openPop(n, h('h4', {}, 'Effekt für neue Handschrift'), h('div', { class: 'row' }, ...[['', 'Ohne Effekt'], ...Object.entries(effekte)].map(([v, l]) => h('button', { class: 'big' + ((T.opts.stiftEffekt || '') === v ? ' on' : ''), onclick: () => { if (v) T.opts.stiftEffekt = v; else delete T.opts.stiftEffekt; T.saveOpts(); T.closePops(); neu(); } }, l)))); }),
+      kn('Doppeltipp', !!T.opts.doppeltipp, e => { const n = e.currentTarget; X.openPop(n, h('h4', {}, 'Zwei kurze Tipper mit dem Stift schalten …'), h('div', { class: 'row', style: { flexDirection: 'column', alignItems: 'stretch' } }, ...(T.DOPPEL_ZIELE || [['', 'aus']]).map(([v, l]) => h('button', { class: 'big' + ((T.opts.doppeltipp || '') === v ? ' on' : ''), onclick: () => { if (v) T.opts.doppeltipp = v; else delete T.opts.doppeltipp; T.saveOpts(); T.closePops(); neu(); } }, l)))); })));
+  } else if (t === 'radierer') {
+    const modus = m => () => { S.radModus = m; X.setTool('radierer'); neu(); };
+    k.append(h('div', { class: 'ko-gr' }, kn('Stellen wegwischen', S.radModus === 'teil', modus('teil')), kn('Ganze Striche', S.radModus === 'strich', modus('strich'))), tr(), staerken(), tr(),
+      h('div', { class: 'ko-gr' }, kn('Nur Handschrift', false, () => X.wischeSeite(it => it.t !== 's', 'Handschrift gewischt – Bausteine bleiben stehen.'), 'Alle Handschrift dieser Seite wegwischen'),
+      kn('Nur Bausteine', false, () => X.wischeSeite(it => it.t === 's', 'Bausteine und Bilder entfernt – Handschrift bleibt.'), 'Bausteine und Bilder entfernen'), kn('Seite leeren', false, () => X.seiteLeeren(), 'Alles auf dieser Seite löschen – mit „Zurück“ wiederherstellbar', 'besen')));
+  } else if (t === 'text') k.append(h('span', { class: 'ko-text' }, 'Auf die Tafel tippen und schreiben'), tr(), farben());
+  else if (t === 'hand') k.append(h('span', { class: 'ko-text' }, istFest() ? 'Ansicht ist festgestellt' : 'Tafel ziehen'), kn(istFest() ? 'Ansicht lösen' : 'Ansicht feststellen', istFest(), () => bd.festUm(), 'Zoomen und Verschieben sperren', istFest() ? 'schloss' : 'offen'), kn('Alles zeigen', false, () => T.allesZeigen(), '', 'alles'), kn('Zum Anfang', false, () => T.resetView(), '', 'start'));
+  else if (t === 'auswahl') {
+    if (selN) { const fest = T.page().items.filter(i => S.sel.ids.has(i.id)).every(i => i.fest);
+      if (fest) k.append(kn('Lösen', false, () => { X.setzeFest(false); neu(); }, 'Wieder verschiebbar machen', 'offen'));
+      else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
+    if (X.hatAblage()) k.append(kn('Einfügen', false, () => X.einfuegenAblage(), 'Kopiertes einfügen (Strg+V)', 'kopie'));
+  }
+};
+
+/* Durchscheinen: Auswahl halb durchsichtig bzw. wieder deckend (feiner einstellbar unter Alle Einstellungen) */
+bd.durchAn = () => { const it = S.sel ? T.page().items.filter(i => S.sel.ids.has(i.id)) : []; return it.length > 0 && it.every(i => i.alpha != null && i.alpha < 1); };
+bd.durchUm = () => {
+  if (!S.sel) return; const an = bd.durchAn(); T.snap();
+  T.page().items = T.page().items.map(i => { if (!S.sel.ids.has(i.id)) return i; const c = { ...i }; if (an) delete c.alpha; else c.alpha = 0.5; return c; });
+  T.render(); T.selMenueNeu && T.selMenueNeu(); T.renderOver(); T.changed && T.changed(); kSig = ''; bd.kontext();
+};
+/* ---------- Messen, Klasse, Zeigen: Leiste über dem Dock bzw. Feld neben der Randleiste ---------- */
+bd.schnellLage = (el, knopf) => {
+  el.classList.toggle('waagerecht', !rand()); $('kontext').classList.remove('auf'); kSig = '';
+  if (rand()) return false;
+  const r = $('toolbar').getBoundingClientRect(), oben = T.opts.leisteOben; el.style.transform = 'translateX(-50%)'; el.style.left = '50%';
+  if (oben) { el.style.bottom = 'auto'; el.style.top = (r.bottom + 8) + 'px'; el.style.maxHeight = (innerHeight - r.bottom - 20) + 'px'; } else { el.style.top = 'auto'; el.style.bottom = (innerHeight - r.top + 8) + 'px'; el.style.maxHeight = (r.top - 70) + 'px'; }
+  return true;
+};
+bd.schnellFavs = (art, f) => f.length || art !== 'classroom' ? f : ['Timer / Stoppuhr', 'Phasentimer', 'Namen ziehen', 'Gruppen bilden', 'Ampel', 'Sitzplan', 'Klassenliste'].map(n => 'classroom:' + n);
+bd.dockSchwebt = () => true;
+
+/* ---------- Einfügen: Gruppen, Teile, Favoriten, Zuletzt, Suche ---------- */
+const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt', 'uhr', []], ['mein', 'Meine Sachen', 'ordner', ['Vorlagen', 'Arbeitsblaetter']], ['medien', 'Bild, PDF, Text', 'bild', ['Medien', 'Emojis']],
+  ['mathe', 'Mathe', 'rechnen', ['Mathe', '+erkl', '+mathe', 'Körper', 'Formeln', 'Geld']], ['sprache', 'Sprachen', 'sprache', ['Sprachen', '+englisch']], ['nawi', 'NaWi und Technik', 'kolben', ['NaWi', '+nawi', 'Skelette', 'Technik']],
+  ['welt', 'Gesellschaft', 'welt', ['Gesellschaft', 'Karten', 'Wirtschaft', 'Religion']], ['kunst', 'Musik, Kunst, Sport', 'palette', ['Musik', 'Kunst', 'Sport']], ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
+  ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
+const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben' };
+let gruppe = 'mathe', teil = '', letzteKat = null;
+const ohneEmoji = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen');
+const gruppenListe = () => { const bek = new Set(GRUPPEN.flatMap(g => g[3])), rest = I().EINF_KAT.map(k => k[0]).filter(k => !bek.has(k)); return rest.length ? [...GRUPPEN, ['weiter', 'Weitere', 'mehr', rest]] : GRUPPEN; };
+const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
+const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: '', loading: 'lazy' });
+/* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
+bd.katInhalt = kat => {
+  const X = I(), alt = X.einfKat; X.einfKat = kat;
+  try { return [].concat(X.einfuegenInhaltKat()).slice(1).filter(Boolean); } finally { X.einfKat = alt; }
+};
+const rwKachel = (id, name, bild, run) => { const el = h('button', { class: 'tile', onclick: run }, bild, name); T.favStern('einfuegen:rw:' + id, el); return el; };
+function erklaerungen() {
+  const alle = h("button", { class: "big", title: "Übersicht aller Erklärungen mit eigener Suche", onclick: () => { T.rwZurueck = "einfuegen"; I().zeigeDock("mathe-rechenwege"); } }, sym("buch"), "Übersicht aller Erklärungen"); T.favStern("einfuegen:rwalle", alle);
+  const aus = new Map(), dazu = (g, el) => { if (!aus.has(g)) aus.set(g, []); aus.get(g).push(el); };
+  for (const r of T.RECHENWEGE || []) dazu(r.gruppe, rwKachel(r.id, r.name, svgBild(r.svg), () => T.rechenwegSchritte(r.id)));
+  for (const x of T.RECHENWEGE_EXTRA || []) if (x.da()) dazu(x.gruppe, rwKachel(x.id, x.name, x.k && T.thumb && T.BAUSTEINE[x.k] ? h('img', { src: T.thumb(x.k), alt: '' }) : h('div', { class: 'em' }, x.em || '📘'), () => x.run()));
+  return [alle, ...[...aus].flatMap(([g, l]) => [h('h4', { class: 'ein-unter' }, g), h('div', { class: 'tiles' }, ...l)])];
+}
+const aufgabeOeffnen = (k, fach) => { T.opts.aufTyp = k; T.saveOpts(); I().aufFachSetzen(fach); I().matheWahl = 'gen'; I().zeigeDock('aufgaben'); };
+function aufgaben(fach) {
+  const X = I(), aus = [h('div', { class: 'row ein-kn' }, h('button', { class: 'big', onclick: () => { X.aufFachSetzen(fach); X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); } }, sym('stern'), 'Meine Aufgaben'))];
+  for (const [kat, titel] of T.AUFGABEN_KAT || []) { if (X.KAT_FACH(kat) !== fach) continue; const l = Object.entries(T.AUFGABEN).filter(([, A]) => A.kat === kat); if (!l.length) continue;
+    aus.push(h('h4', { class: 'ein-unter' }, titel), h('div', { class: 'auf-kacheln' }, ...l.map(([k, A]) => { const id = 'aufgaben:' + k, an = X.leistenFavs('aufgaben').includes(id);
+      return h('div', { class: 'auf-kachel' }, h('button', { onclick: () => aufgabeOeffnen(k, fach) }, h('b', {}, A.name), h('small', {}, 'Jahrgang ' + (A.jg[0] === A.jg[1] ? A.jg[0] : A.jg[0] + ' bis ' + A.jg[1]))), h('button', { class: 'auf-stern' + (an ? ' an' : ''), 'aria-label': 'Favorit', title: 'Favorit', onclick: e => { X.favUmschalten('aufgaben', id); const n = X.leistenFavs('aufgaben').includes(id); e.currentTarget.classList.toggle('an', n); } }, sym('stern'))); }))); }
+  return aus;
+}
+const teilInhalt = id => id === '+erkl' ? erklaerungen() : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
+/* Kachel zu einer Favoriten-/Zuletzt-Kennung */
+const katCache = new Map();
+bd.leereCache = () => katCache.clear();
+const kacheln = kat => { if (!katCache.has(kat)) { const box = h('div', {}, ...bd.katInhalt(kat)); katCache.set(kat, [...box.querySelectorAll('.tile, .formel')].map(el => ({ id: 'einfuegen:' + kat + ':' + (el.classList.contains('formel') ? el.title : I().kachelName(el)), name: el.classList.contains('formel') ? el.title : I().kachelName(el), el, kat }))); } return katCache.get(kat); };
+bd.kacheln = kacheln;
+function finde(id) {
+  const X = I();
+  if (id.startsWith('aufgaben:')) { const k = id.slice(9), A = (T.AUFGABEN || {})[k]; return A ? { id, name: A.name, art: 'Aufgaben', run: () => aufgabeOeffnen(k, X.KAT_FACH(A.kat || '')) } : null; }
+  if (id.startsWith('classroom:') || id.startsWith('werkzeuge:')) { const a = id.split(':')[0], x = X.leistenKacheln(a).find(y => y.id === id); return x ? { ...x, art: a === 'classroom' ? 'Klasse' : 'Messen', run: () => x.el.click() } : null; }
+  const so = (T.FAV_SONDER || []).find(s => id.startsWith(s.prefix));
+  if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
+  const kat = id.split(':')[1]; if (!kat || !X.EINF_KAT.some(k => k[0] === kat)) return null;
+  const x = kacheln(kat).find(y => y.id === id); return x ? { ...x, art: katName(kat) === 'Vorlagen' ? 'Vorlage' : katName(kat), run: () => x.el.click() } : null;
+}
+function merke(id) { const l = (Array.isArray(T.opts.einfZuletzt) ? T.opts.einfZuletzt : []).filter(x => x !== id); l.unshift(id); T.opts.einfZuletzt = l.slice(0, 24); T.saveOpts(); }
+function listenKachel(id) { const x = finde(id); if (!x) return '';
+  const b = x.bild || (x.el && x.el.querySelector('img') ? x.el.querySelector('img').cloneNode() : x.el && x.el.querySelector('.em') ? x.el.querySelector('.em').cloneNode(true) : h('div', { class: 'em' }, x.sy || sym('rechnen')));
+  const el = h('button', { class: 'tile', 'data-fid': id, onclick: x.run }, b, h('span', {}, x.name, h('small', { class: 'tile-art' }, x.art)));
+  if (id.startsWith('einfuegen:')) T.favStern(id, el); return el; }
+/* Favoriten nach Fach bzw. Bereich gegliedert, darin nach Art (Vorlagen, Erklärungen, Aufgaben …) */
+let favTeil = '';
+const FAV_ART = { Vorlage: 'Vorlagen', Erklärung: 'Erklärungen', Arbeitsblatt: 'Arbeitsblätter', Eigene: 'Eigene Vorlagen' }, FAV_RANG = ['Vorlagen', 'Erklärungen', 'Aufgaben', 'Arbeitsblätter', 'Eigene Vorlagen'];
+function favOrt(id) { // [Gruppe, Art]
+  if (id.startsWith('aufgaben:')) { const A = (T.AUFGABEN || {})[id.slice(9)]; const f = A ? I().KAT_FACH(A.kat || '') : 'mathe'; return [f === 'englisch' ? 'sprache' : f, 'Aufgaben']; }
+  if (id.startsWith('kat:')) { const g = gruppenListe().find(x => x[3].includes(id.slice(4))); return [g ? g[0] : 'weiter', 'Bereiche']; }
+  if (id.startsWith('einfuegen:rw')) return ['mathe', 'Erklärungen'];
+  if (id.startsWith('einfuegen:ab')) return ['mein', 'Arbeitsblätter'];
+  if (id.startsWith('einfuegen:vl')) return ['mein', 'Eigene Vorlagen'];
+  const kat = id.split(':')[1], g = gruppenListe().find(x => x[3].includes(kat)), n = katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
+}
+function favoriten() {
+  const X = I(), alle = [...X.leistenFavs('einfuegen'), ...X.leistenFavs('aufgaben')], nach = new Map();
+  for (const id of alle) { const el = id.startsWith('kat:') ? h('button', { class: 'big', onclick: () => zeigeKat(id.slice(4)) }, katName(id.slice(4)) === 'Vorlagen' ? 'Alle Vorlagen' : katName(id.slice(4))) : listenKachel(id); if (!el) continue; // gibt es nicht mehr
+    const [g, a] = favOrt(id); if (!nach.has(g)) nach.set(g, new Map()); const m = nach.get(g); if (!m.has(a)) m.set(a, []); m.get(a).push(el); }
+  if (!nach.size) return [h('p', { class: 'hint' }, 'Noch keine Favoriten. Den Stern an einer Kachel antippen, dann steht sie hier – nach Fächern geordnet.')];
+  const gr = gruppenListe().filter(g => nach.has(g[0])), zahl = g => [...nach.get(g).values()].reduce((s, l) => s + l.length, 0); if (favTeil && !nach.has(favTeil)) favTeil = '';
+  const aus = [];
+  if (gr.length > 1) aus.push(h('div', { class: 'ein-teile' }, ...[['', 'Alle'], ...gr.map(g => [g[0], g[1] + ' (' + zahl(g[0]) + ')'])].map(([id, n]) => h('button', { class: 'chip' + (favTeil === id ? ' on' : ''), onclick: () => { favTeil = id; X.zeigeDock('einfuegen'); } }, n))));
+  for (const g of gr) { if (favTeil && g[0] !== favTeil) continue;
+    const m = nach.get(g[0]), arten = [...m.keys()].sort((a, b) => (FAV_RANG.indexOf(a) + 1 || (a === 'Bereiche' ? 0 : 9)) - (FAV_RANG.indexOf(b) + 1 || (b === 'Bereiche' ? 0 : 9)));
+    const sek = h('section', { class: 'fav-fach' }, h('h3', {}, sym(g[2]), g[1]));
+    for (const a of arten) { const l = m.get(a);
+      if (a === 'Bereiche') { sek.append(h('div', { class: 'row ein-kn' }, ...l)); continue; }
+      const text = e => (e.querySelector('span:not(.fav-stern)') || e).textContent; l.sort((x, y) => text(x).localeCompare(text(y), 'de'));
+      if (arten.filter(x => x !== 'Bereiche').length > 1) sek.append(h('h4', { class: 'ein-unter' }, a));
+      if (a === 'Aufgaben') sek.append(h('div', { class: 'row ein-kn' }, h('button', { class: 'big', title: 'Niveau wählen, Thema antippen: 8 Aufgaben liegen auf der Tafel', onclick: () => { X.schliesseDock(); X.leisteOderDock('aufgaben'); } }, sym('rechnen'), 'Gleich 8 Aufgaben auf die Tafel')));
+      sek.append(h('div', { class: 'tiles' }, ...l)); }
+    aus.push(sek); }
+  return aus;
+}
+const zuletzt = () => { const l = Array.isArray(T.opts.einfZuletzt) ? T.opts.einfZuletzt : []; return l.length ? [h('div', { class: 'tiles' }, ...l.map(listenKachel))] : [h('p', { class: 'hint' }, 'Was Sie einfügen, steht danach hier.')]; };
+function zeigeKat(id) { const g = gruppenListe().find(x => x[3].includes(id)); if (g) { gruppe = g[0]; teil = id; } I().einfSuche = ''; if (id[0] !== '+') { I().einfKat = id; letzteKat = id; } I().zeigeDock('einfuegen'); }
+bd.zeigeKat = zeigeKat;
+bd.zeigeGruppe = g => { gruppe = g; teil = ""; I().einfSuche = ""; letzteKat = I().einfKat; bdErst = true; I().zeigeDock("einfuegen"); };
+
+/* ----- Suche: alles Einfügbare, Klasse, Messen, Zeigen und Funktionen ----- */
+const norm = s => I().suchNorm(s).replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
+let index = null, indexBoard = null;
+function baueIndex() {
+  const X = I(); if (index && indexBoard === (S.board && S.board.fach)) return index; indexBoard = S.board && S.board.fach; index = [];
+  const n = norm, dazu = (gr, name, worte, mach) => index.push({ gr, name, t: n(name + ' ' + gr + ' ' + (worte || '')), mach });
+  for (const [kat, l] of X.EINF_KAT) { if (!vorhanden(kat) || kat === 'Skelette' && false) continue; const kn = ohneEmoji(l); dazu('Bereiche', kn, '', { run: () => zeigeKat(kat) });
+    if (['Vorlagen', 'Arbeitsblaetter', 'Emojis', 'Geld', 'Gebete'].includes(kat)) continue;
+    try { for (const x of kacheln(kat)) dazu(kn, x.name, x.el.textContent, { id: x.id }); } catch (e) {} }
+  for (const r of T.RECHENWEGE || []) dazu('Erklärungen', r.name, r.gruppe + ' erklärung rechenweg mathe schritt', { id: 'einfuegen:rw:' + r.id });
+  for (const x of T.RECHENWEGE_EXTRA || []) if (x.da()) dazu('Erklärungen', x.name, x.gruppe + ' erklärung mathe teiler vielfache ggt kgv', { id: 'einfuegen:rw:' + x.id });
+  const kt = Object.fromEntries(T.AUFGABEN_KAT || []); for (const [k, A] of Object.entries(T.AUFGABEN || {})) dazu('Aufgaben', A.name, 'aufgaben üben ' + (kt[A.kat] || '') + ' klasse jahrgang ' + A.jg.join(' '), { id: 'aufgaben:' + k });
+  for (const x of X.leistenKacheln('classroom')) dazu('Klasse', x.name, 'classroom', { id: x.id });
+  for (const x of X.leistenKacheln('werkzeuge')) dazu('Messen und Rechnen', x.name, 'werkzeuge', { id: x.id });
+  for (const b of h('div', {}, ...X.hervorInhalt(() => {}, true, () => {})).querySelectorAll('button')) dazu('Zeigen', ohneEmoji(b.querySelector('b').textContent), 'hervorheben ' + b.textContent, { run: () => b.click() });
+  const F = (name, worte, fn) => dazu('Funktionen', name, worte, { run: fn });
+  F('Neue Seite', 'seite hinzufügen', X.neueSeite); F('Hintergrund und Seiten', 'kariert liniert punkte noten schwarz grün inhaltsverzeichnis', X.seitenPop); F('Präsentieren', 'vollbild folien', () => $('bPraes').click()); F('Animation', 'effekt reihenfolge', () => $('bAnim').click());
+  F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bMehr') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bMehr'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
+  F('Einstellungen', 'stift finger board leiste pin ordner', () => X.settingsDialog()); F('Vollbild', 'ganzer bildschirm', () => $('bFull').click()); F('Dunkel oder hell', 'ansicht thema nacht', () => $('bThema').click()); F('Dock oder Randleiste wechseln', 'bedienung ansicht umschalten', () => bd.setBedienung(rand() ? 'dock' : 'rand')); F('Favoritenleiste', 'stifte', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette));
+  F('Ansicht feststellen oder lösen', 'zoom zoomen verschieben sperren fixieren festhalten schloss', () => bd.festUm()); F('Seite leeren', 'wischen alles löschen', X.seiteLeeren); F('Meine Aufgaben', 'eigene aufgaben sammlung', () => { X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); }); if (T.hilfe) F('Hilfe und Lernvideos', 'anleitung', () => T.hilfe()); if (T.sicherungDialog) F('Sicherung', 'backup wiederherstellen', () => T.sicherungDialog()); if (T.hausaufgabenheft) F('Aufgaben und Notizen', 'heft', () => T.hausaufgabenheft());
+  if (T.taschenrechner) F('Taschenrechner', 'rechner', () => T.taschenrechner());
+  return index;
+}
+/* eigene Arbeitsblätter und Vorlagen liegen im Ordner – erst beim Suchen nachladen */
+function treffer(q, ziel) {
+  const X = I(), woerter = norm(q).split(/\s+/).filter(Boolean), ix = baueIndex(), such = ws => ix.filter(x => ws.every(w => x.t.includes(w)));
+  let l = such(woerter); if (!l.length) l = such(woerter.map(w => w.length > 4 ? w.slice(0, -1) : w)); if (!l.length) l = such(woerter.map(w => w.length > 5 ? w.slice(0, -2) : w)); /* „Vokabeln“ findet auch „Vokabeltabelle“ */
+  const gr = new Map(); for (const x of l) { if (!gr.has(x.gr)) gr.set(x.gr, []); gr.get(x.gr).push(x); }
+  ziel.innerHTML = '';
+  const rang = { Bereiche: 0, Erklärungen: 1, Aufgaben: 2, Funktionen: 9 }, sort = [...gr].sort((a, b) => (rang[a[0]] ?? 3) - (rang[b[0]] ?? 3));
+  for (const [g, li] of sort) { ziel.append(h('h3', {}, g));
+    const knopf = li.filter(x => x.mach.run), kach = li.filter(x => x.mach.id);
+    if (knopf.length) ziel.append(h('div', { class: 'row ein-kn' }, ...knopf.map(x => h('button', { class: 'big', onclick: () => { if (g !== 'Bereiche') I().schliesseDock(); x.mach.run(); } }, x.name))));
+    if (kach.length) ziel.append(h('div', { class: 'tiles' }, ...kach.slice(0, 40).map(x => listenKachel(x.mach.id)))); }
+  if (!l.length) ziel.append(h('p', { class: 'hint' }, 'Nichts gefunden. Anderes Wort versuchen, zum Beispiel „Bruch“, „Timer“ oder „kariert“.'));
+}
+let sucheT = 0;
+bd.einfuegen = () => {
+  const X = I();
+  if (X.einfKat !== letzteKat) { letzteKat = X.einfKat; const g = gruppenListe().find(x => x[3].includes(X.einfKat)); if (g && bdErst) { gruppe = g[0]; teil = X.einfKat; } bdErst = true; }
+  let g = gruppenListe().find(x => x[0] === gruppe) || gruppenListe()[3];
+  const teile = g[3].filter(vorhanden); if (teil && !teile.includes(teil)) teil = '';
+  const links = h('div', { class: 'ein-links' }, h('div', { class: 'kats gruppen' }, ...gruppenListe().filter(x => !x[3].length || x[3].some(vorhanden)).map(x => h('button', { class: 'kat' + (x[0] === g[0] && !X.einfSuche ? ' on' : ''), onclick: () => { gruppe = x[0]; teil = ''; X.einfSuche = ''; X.zeigeDock('einfuegen'); } }, sym(x[2]), h('span', {}, x[1])))));
+  const ergebnis = h('div', { class: 'einf-treffer', style: { display: 'none' } }), normal = h('div', { class: 'einf-normal' });
+  const suchen = q => { const an = !!q.trim(); normal.style.display = an ? 'none' : ''; ergebnis.style.display = an ? '' : 'none'; if (an) treffer(q, ergebnis); };
+  const feld = h('input', { type: 'search', class: 'feld einf-suche', placeholder: 'In allen Inhalten und Funktionen suchen', value: X.einfSuche, oninput: e => { X.einfSuche = e.target.value; clearTimeout(sucheT); sucheT = setTimeout(() => suchen(X.einfSuche), 120); }, onkeydown: e => { if (e.key === 'Escape') { e.target.value = X.einfSuche = ''; suchen(''); } } });
+  const kopf = h('div', { class: 'ein-kopf' }, h('label', { class: 'ein-suchfeld' }, sym('suche'), feld), h('button', { class: 'ko' + (T.opts.einfOffen ? ' on' : ''), title: 'Nach dem Einfügen geöffnet lassen', onclick: e => { T.opts.einfOffen = !T.opts.einfOffen; T.saveOpts(); e.currentTarget.classList.toggle('on', T.opts.einfOffen); } }, sym('pin'), h('span', {}, 'Offen lassen')));
+  if (g[0] === 'fav') normal.append(...favoriten().filter(Boolean)); else if (g[0] === 'zuletzt') normal.append(...zuletzt());
+  else {
+    if (teile.length > 1) normal.append(h('div', { class: 'ein-teile' }, ...[['', 'Alles'], ...teile.map(t => [t, katName(t)])].map(([id, n]) => h('button', { class: 'chip' + (teil === id ? ' on' : ''), onclick: () => { teil = id; if (id && id[0] !== '+') { X.einfKat = id; letzteKat = id; } X.zeigeDock('einfuegen'); if (id === 'Arbeitsblaetter' && T.arbeitsblaetterFenster) T.arbeitsblaetterFenster(); } }, n))));
+    const zeig = teil ? [teil] : teile, abs = zeig.map(id => { const s = h('section', { 'data-kat': id }); if (!teil && zeig.length > 1) s.append(h('h3', {}, katName(id))); normal.append(s); return s; });
+    const fuelle = i => { if (i >= zeig.length || (i && !normal.isConnected)) return; try { abs[i].append(...teilInhalt(zeig[i])); } catch (e) { console.warn(e); } if (i) sterne(abs[i]); setTimeout(() => fuelle(i + 1), 30); };
+    fuelle(0);
+  }
+  /* Antippen: merken und – wenn nicht angeheftet – schließen, sobald etwas auf der Tafel liegt */
+  const box = h('div', { class: 'ein-inhalt' }, normal, ergebnis);
+  box.addEventListener('click', e => {
+    if (e.target.closest('.fav-stern')) return; const el = e.target.closest('.tile, .formel, .stbtn'); if (!el) return;
+    const kat = (el.closest('[data-kat]') || { dataset: {} }).dataset.kat, id = el.dataset.fid || (kat && kat[0] !== '+' ? 'einfuegen:' + kat + ':' + (el.classList.contains('formel') ? el.title : X.kachelName(el)) : null);
+    if (id) merke(id);
+    if (!T.opts.einfOffen && !el.closest('.ue-listen-inhalt')) setTimeout(() => { if (X.dockArt === 'einfuegen' && !S.stempelWahl) X.schliesseDock(); }, 60);
+  });
+  if (X.einfSuche) setTimeout(() => suchen(X.einfSuche), 0);
+  return [links, kopf, box];
+};
+let bdErst = false;
+const sterne = wurzel => { const f = new Set(I().leistenFavs('einfuegen')), kat = wurzel.dataset.kat; if (!kat || kat[0] === '+') return;
+  wurzel.querySelectorAll('.tile').forEach(el => { if (el.querySelector('.fav-stern')) return; T.favStern('einfuegen:' + kat + ':' + I().kachelName(el), el); }); };
+bd.suche = () => { const X = I(); if (!S.board) return; if (X.dockArt !== 'einfuegen') X.zeigeDock('einfuegen'); setTimeout(() => { const f = document.querySelector('#dock .einf-suche'); if (f) { f.focus(); f.select(); } }, 60); };
+
+/* ---------- Startseite ---------- */
+const bilder = new Map(); let schlange = Promise.resolve(), laeufNr = 0;
+bd.miniatur = (wer, fach, name, oeffnen) => {
+  const b = h('button', { class: 'mini', title: 'Öffnen', onclick: oeffnen }), key = wer.join('/') + '|' + fach + '|' + name, nr = laeufNr;
+  const zeig = u => { b.append(h('img', { src: u, alt: '' })); };
+  if (bilder.has(key)) zeig(bilder.get(key));
+  else new IntersectionObserver((es, o) => { if (!es.some(e => e.isIntersecting)) return; o.disconnect(); schlange = schlange.then(async () => { try { const r = await T.ablage.read(wer, fach, name), pg = r.board.pages[0]; const bereit = () => Promise.race([I().ensureImages(pg), new Promise(f => setTimeout(f, 900))]); await bereit(); T.seitenBild(pg, 220, 132); await new Promise(f => setTimeout(f, 150)); await bereit(); const c = T.seitenBild(pg, 220, 132), u = c.toDataURL('image/png'); bilder.set(key, u); zeig(u); } catch (e) {} }); }).observe(b);
+  return b;
+};
+bd.startFertig = A => {
+  laeufNr++; const kopf = A.querySelector('.kopf'); if (!kopf || kopf.querySelector('.st-suche') ) return;
+  const person = A.classList.contains('person');
+  if (person && A.querySelector('.cols')) {
+    const erg = h('div', { class: 'st-treffer karte', style: { display: 'none' } }); kopf.after(erg); let alle = null, zt = 0;
+    const lade = async () => { if (alle) return alle; alle = []; const F = T.ablage, n = T.opts.lehrkraft; try { for (const kl of ['', ...await F.klassen(n)]) { const wer = F.wer(n, kl); for (const f of Object.keys(await F.faecher(wer))) for (const b of await F.boards(wer, f)) alle.push({ kl, f, b, wer }); } } catch (e) {} return alle; };
+    const inp = h('input', { type: 'search', placeholder: 'Tafel suchen: Titel, Klasse, Fach', oninput: e => { clearTimeout(zt); const q = e.target.value.trim(); if (!q) { erg.style.display = 'none'; return; } zt = setTimeout(async () => {
+      const l = await lade(), w = I().suchNorm(q).split(/\s+/), t = l.filter(x => { const s = I().suchNorm([x.b.titel, x.kl, x.f, x.b.datum].join(' ')); return w.every(y => s.includes(y)); }).sort((a, b) => String(b.b.datum).localeCompare(String(a.b.datum))).slice(0, 30);
+      erg.style.display = ''; erg.innerHTML = ''; erg.append(...(t.length ? t.map(x => h('button', { class: 'st-tr', onclick: async () => { if (S.board && !await I().tafelSichern()) return; try { const r = await T.ablage.read(x.wer, x.f, x.b.name); I().ladeTafel(r.board, r.file); } catch (e) { I().toast('Öffnen fehlgeschlagen: ' + e.message, 4000); } } }, h('b', {}, x.b.titel), h('span', {}, [x.kl || 'ohne Klasse', x.f, (x.b.datum || '').split('-').reverse().join('.')].join(' · ')))) : [h('p', { class: 'hint' }, 'Keine Tafel gefunden.')])); }, 200); } });
+    const sp = kopf.querySelector('.spacer'), box = h('label', { class: 'st-suche' }, sym('suche'), inp); if (sp) sp.before(box); else kopf.append(box);
+  }
+  kopf.append(h('button', { class: 'big bd-knopf', title: 'Bedienung umschalten: Dock oder Randleiste', onclick: e => { const el = e.currentTarget; I().openPop(el, h('h4', {}, 'Bedienung'), bd.bedienWahl()); } }, sym('wechsel'), rand() ? 'Randleiste' : 'Dock'));
+};
+
+/* ---------- Daten der bisherigen Tafel-App übernehmen (nur lesend) ---------- */
+bd.datenUebernehmenZeile = () => {
+  if (!window.TAFEL2) return '';
+  const d = window.TAFEL2 ? window.TAFEL2.alteDaten() : {}, n = Object.keys(d).length;
+  return h('div', { class: 'fld' }, h('b', {}, 'Daten der bisherigen Tafel-App'), n ? h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'big', onclick: async () => {
+    if (!await I().frage('Klassenlisten, Sitzpläne, Übungslisten und Favoriten der bisherigen Tafel-App auf diesem Gerät hierher kopieren?\n\nFehlendes kommt dazu, Vorhandenes bleibt. Die bisherige App wird nicht verändert.', { ok: 'Kopieren' })) return;
+    let k = 0; for (const [s, w] of Object.entries(d)) { if (/^tafelapp\.(pers|pin|sicherung)\./.test(s)) continue;
+      if (s === 'tafelapp.opts') { try { const a = JSON.parse(w); for (const x of ['leistenFav', 'favoriten', 'leisteFarben', 'aufLoes', 'platz', 'doppeltipp', 'stiftStaerke', 'druck', 'stiftTempo', 'glatt', 'finger', 'palm', 'handRadierer']) if (a[x] != null && (T.opts[x] == null || x === 'leistenFav' && !Object.keys(T.opts[x] || {}).length)) { T.opts[x] = a[x]; k++; } T.saveOpts(); } catch (e) {} continue; }
+      if (localStorage.getItem(s) == null) { localStorage.setItem(s, w); k++; } }
+    I().updateToolbar(); I().toast(k ? k + ' Einträge übernommen.' : 'Alles war schon da.', 3000); } }, 'Hierher kopieren')) : h('p', { class: 'hint' }, 'Auf diesem Gerät gibt es keine Daten der bisherigen App.'));
+};
+})();

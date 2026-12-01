@@ -14,14 +14,14 @@ B.ukarte = { name: 'Kärtchen', gruppe: 'intern', def: { text: '', w: 200, h: 70
     if (d.form) return formKarte(d, P); /* neue Übungsarten: Zeile, Sprechblase, Antipp-Stelle … */
     if (d.verdeckt) return { svg: doc(d.w, d.h, ''), w: d.w, h: d.h }; // ★★★ Lückentext: Lösungswort noch unsichtbar
     if (d.memo && !d.offen) { // Memory: verdeckte Rückseite
-      const W = d.w, H = d.h; let s = `<defs><linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5bd6"/><stop offset="1" stop-color="#8e5bd6"/></linearGradient><pattern id="mp" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="11" height="22" fill="rgba(255,255,255,.08)"/></pattern></defs>`;
-      s += rc(3, 3, W - 6, H - 6, '#3f3fa8', 'url(#mr)', 3, 'rx="16"') + rc(3, 3, W - 6, H - 6, 'none', 'url(#mp)', 0, 'rx="16"') + tx(W / 2, H / 2, '?', 'rgba(255,255,255,.85)', H * 0.5, 'middle', 'font-weight="700"');
+      const W = d.w, H = d.h; let s = `<defs><linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3bf45"/><stop offset="1" stop-color="#f7d580"/></linearGradient><pattern id="mp" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="11" height="22" fill="rgba(255,255,255,.08)"/></pattern></defs>`;
+      s += rc(3, 3, W - 6, H - 6, '#b37a00', 'url(#mr)', 3, 'rx="16"') + rc(3, 3, W - 6, H - 6, 'none', 'url(#mp)', 0, 'rx="16"') + tx(W / 2, H / 2, '?', 'rgba(43,33,5,.7)', H * 0.5, 'middle', 'font-weight="700"');
       return { svg: doc(W, H, s), w: W, h: H };
     }
-    const W = d.w, H = d.h, st = d.status, rand = st === 'richtig' ? '#16a34a' : st === 'falsch' ? '#dc2626' : (d.mc ? '#5b5bd6' : '#64748b');
+    const W = d.w, H = d.h, st = d.status, rand = st === 'richtig' ? '#16a34a' : st === 'falsch' ? '#dc2626' : (d.mc ? '#b37a00' : '#64748b');
     const fs = Math.min(H * (d.memo ? 0.3 : 0.42), (W - (d.mc ? 70 : 24)) / Math.max(3, String(d.text).length) * 1.9);
     let s = rc(3, 3, W - 6, H - 6, rand, st === 'richtig' ? '#dcfce7' : st === 'falsch' ? '#fee2e2' : (d.fuell || '#ffffff'), st ? 5 : 3, 'rx="16"');
-    if (d.mc) { s += rc(18, H / 2 - 16, 32, 32, '#334155', d.gewaehlt ? '#5b5bd6' : '#fff', 3, 'rx="7"'); if (d.gewaehlt) s += `<path d="M24 ${H / 2} l7 8 l14 -16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
+    if (d.mc) { s += rc(18, H / 2 - 16, 32, 32, '#334155', d.gewaehlt ? '#f3bf45' : '#fff', 3, 'rx="7"'); if (d.gewaehlt) s += `<path d="M24 ${H / 2} l7 8 l14 -16" stroke="#2b2105" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
     s += tx(d.mc ? 60 + (W - 60) / 2 : W / 2, H / 2, d.text, '#1b1f2a', fs, 'middle', 'font-weight="600"');
     if (st) s += `<circle cx="${W - 18}" cy="18" r="15" fill="${rand}"/>` + tx(W - 18, 19, st === 'richtig' ? '✓' : '✗', '#fff', 20, 'middle', 'font-weight="700"');
     return { svg: doc(W, H, s), w: W, h: H };
@@ -34,7 +34,7 @@ B.uziel = { name: 'Ablagefeld', gruppe: 'intern', def: { titel: '', w: 260, h: 3
     return { svg: doc(W, H, s), w: W, h: H };
   } };
 B.uknopf = { name: 'Übungsknopf', gruppe: 'intern', def: { text: '✓ Prüfen', w: 220, h: 70 }, felder: [],
-  gen: (d) => { const W = d.w, H = d.h; const s = `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${d.farbe || '#5b5bd6'}"/><stop offset="1" stop-color="${d.farbe2 || '#8e5bd6'}"/></linearGradient></defs>` + rc(2, 2, W - 4, H - 4, 'none', 'url(#g)', 0, `rx="${H / 2}"`) + tx(W / 2, H / 2, d.text, '#fff', H * 0.38, 'middle', 'font-weight="700"'); return { svg: doc(W, H, s), w: W, h: H }; } };
+  gen: (d) => { const W = d.w, H = d.h; const s = `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${d.farbe || '#f3bf45'}"/><stop offset="1" stop-color="${d.farbe2 || '#f7d580'}"/></linearGradient></defs>` + rc(2, 2, W - 4, H - 4, 'none', 'url(#g)', 0, `rx="${H / 2}"`) + tx(W / 2, H / 2, d.text, /^#f3bf45$/i.test(d.farbe || '#f3bf45') ? '#2b2105' : '#fff', H * 0.38, 'middle', 'font-weight="700"'); return { svg: doc(W, H, s), w: W, h: H }; } };
 // Lückentext: Wörter in [eckigen Klammern] werden zu Lücken (Teile g0, g1 …)
 B.luecktext = { name: 'Lückentext', gruppe: 'intern', def: { text: '', breite: 1100 }, felder: [],
   gen: (d, P) => {
@@ -105,16 +105,16 @@ function formKarte(d, P) {
     if (st) s += plakette(W, st); else if (mk) s += `<circle cx="${W - 18}" cy="18" r="15" fill="#f97316"/>` + tx(W - 18, 19, '!', '#fff', 22, 'middle', 'font-weight="700"');
   } else if (d.form === 'wahl') { // Antwortfeld (richtig / falsch / steht nicht im Text)
     const fs = 22, zl = umbruch(d.text, fs, W - 20, true), an = d.gewaehlt;
-    const fill = st && an ? STF[st][0] : an ? '#5b5bd6' : '#ffffff', rand = st ? STF[st][0] : '#5b5bd6';
-    s = rc(3, 3, W - 6, H - 6, rand, fill, st ? 5 : 3, 'rx="16"') + zText(zl, W / 2, H / 2 - (zl.length - 1) * fs * 0.6, fs * 1.2, fs, an ? '#ffffff' : '#312e81', 'middle', 'font-weight="700"');
+    const fill = st && an ? STF[st][0] : an ? '#f3bf45' : '#ffffff', rand = st ? STF[st][0] : '#b37a00';
+    s = rc(3, 3, W - 6, H - 6, rand, fill, st ? 5 : 3, 'rx="16"') + zText(zl, W / 2, H / 2 - (zl.length - 1) * fs * 0.6, fs * 1.2, fs, an ? (st ? '#ffffff' : '#2b2105') : '#6b4c00', 'middle', 'font-weight="700"');
   } else if (d.form === 'blase') { // Sprechblase (Wer hat recht?)
     const fsN = 22, fs = 25, lh = fs * 1.35, zl = d.text ? umbruch(d.text, fs, W - 40) : [], innen = 16 + 30 + zl.length * lh + (d.leer ? 60 : 56);
     const KH = Math.max(d.hMin || 0, innen); H = KH + 28;
-    const rand = st ? STF[st][0] : d.leer ? '#94a3b8' : '#5b5bd6', fill = st ? STF[st][1] : '#ffffff';
+    const rand = st ? STF[st][0] : d.leer ? '#94a3b8' : '#b37a00', fill = st ? STF[st][1] : '#ffffff';
     s = `<path d="M18 3 H${f(W - 18)} Q${f(W - 3)} 3 ${f(W - 3)} 18 V${f(KH - 15)} Q${f(W - 3)} ${f(KH)} ${f(W - 18)} ${f(KH)} H96 L52 ${f(H - 3)} L64 ${f(KH)} H18 Q3 ${f(KH)} 3 ${f(KH - 15)} V18 Q3 3 18 3 Z" fill="${fill}" stroke="${rand}" stroke-width="${st ? 5 : 3}" ${d.leer ? 'stroke-dasharray="10 7"' : ''}/>`;
-    s += tx(20, 16 + 14, d.name || '', d.leer ? '#64748b' : '#4338ca', fsN, 'start', 'font-weight="700"') + zText(zl, 20, 16 + 30 + lh / 2, lh, fs, '#1b1f2a');
+    s += tx(20, 16 + 14, d.name || '', d.leer ? '#64748b' : '#6b4c00', fsN, 'start', 'font-weight="700"') + zText(zl, 20, 16 + 30 + lh / 2, lh, fs, '#1b1f2a');
     if (d.stimme && d.lab && d.lab[d.stimme - 1]) { const t = (d.stimme === 1 ? '✓ ' : d.stimme === 2 ? '✗ ' : '~ ') + d.lab[d.stimme - 1], bw = mess(t, 20, true) + 30;
-      s += rc(16, KH - 50, bw, 38, 'none', '#5b5bd6', 0, 'rx="19"') + tx(16 + bw / 2, KH - 31, t, '#fff', 20, 'middle', 'font-weight="700"'); }
+      s += rc(16, KH - 50, bw, 38, 'none', '#6b4c00', 0, 'rx="19"') + tx(16 + bw / 2, KH - 31, t, '#fff', 20, 'middle', 'font-weight="700"'); }
     if (st) s += plakette(W, st);
   } else if (d.form === 'schalter') { // Antipp-Stelle im Satz (Komma / Auswahl)
     const fs = d.fs || 34, w = d.wert || '';
@@ -122,7 +122,7 @@ function formKarte(d, P) {
       if (st) s += rc(2, 2, W - 4, H - 4, STF[st][0], STF[st][1], 2.5, 'rx="8"');
       s += w ? tx(W / 2, H * 0.42, ',', st ? STF[st][0] : '#1d4ed8', fs * 1.4, 'middle', 'font-weight="700"') : `<circle cx="${f(W / 2)}" cy="${f(H * 0.66)}" r="4" fill="#94a3b8"/>`;
     } else {
-      s += rc(3, 3, W - 6, H - 6, st ? STF[st][0] : w ? '#6366f1' : '#94a3b8', st ? STF[st][1] : w ? '#e0e7ff' : 'rgba(148,163,184,.14)', st ? 4 : 2.5, `rx="10"${w || st ? '' : ' stroke-dasharray="7 5"'}`);
+      s += rc(3, 3, W - 6, H - 6, st ? STF[st][0] : w ? '#b37a00' : '#94a3b8', st ? STF[st][1] : w ? '#fdf0cf' : 'rgba(148,163,184,.14)', st ? 4 : 2.5, `rx="10"${w || st ? '' : ' stroke-dasharray="7 5"'}`);
       s += tx(W / 2, H / 2, w || '?', st ? STF[st][0] : w ? '#1d4ed8' : '#94a3b8', w ? fs * 0.9 : fs * 0.8, 'middle', 'font-weight="700"');
     }
   }
@@ -398,13 +398,13 @@ T.uebungErzeugen = (typ, text, opt = {}) => {
     if (ai >= 0) { const at = L.splice(ai, 1)[0].replace(/^[^:]*:\s*/, ''); if (at) { const tt = objekt('ukarte', { form: 'titel', text: at, w: 1100, uid }, x0, y0, k); neu.push(tt); y0 += tt.h + 20 * k; } }
   }
   const karte = (text, extra, x, y) => neu.push(objekt('ukarte', { text, w: Math.max(170, mess(text, 28, true) + 50), h: 70, uid, ziehbar: true, ...extra }, x, y, k));
-  const beispiel = (text, w, zx, zy, zw, zh) => neu.push(objekt('ukarte', { text, w, h: 70, uid, fuell: '#e0e7ff', beispiel: true }, zx + (zw - w) / 2 * k, zy + (zh - 70) / 2 * k, k)); // ★: liegt schon richtig (fest)
+  const beispiel = (text, w, zx, zy, zw, zh) => neu.push(objekt('ukarte', { text, w, h: 70, uid, fuell: '#fdf0cf', beispiel: true }, zx + (zw - w) / 2 * k, zy + (zh - 70) / 2 * k, k)); // ★: liegt schon richtig (fest)
   let unten = y0;
   if (typ === 'gruppen') {
     const G = L.map(l => { const [t, rest] = l.split(/:(.*)/s); return { t: t.trim(), w: (rest || '').split(/[,;]/).map(s => s.trim()).filter(Boolean) }; }).filter(g => g.w.length);
     const breite = 280, hoehe = Math.max(260, 90 + Math.max(...G.map(g => g.w.length)) * 80);
     G.forEach((g, i) => neu.push(objekt('uziel', { titel: nv === 3 ? '?' : g.t, titelEcht: g.t, w: breite, h: hoehe, uid, id: 'z' + i, kopf: PASTELL[i % 6] }, x0 + i * (breite + 30) * k, y0, k)));
-    if (nv === 1) G.forEach((g, i) => { const w = Math.max(170, mess(g.w[0], 28, true) + 50); neu.push(objekt('ukarte', { text: g.w[0], w, h: 70, uid, fuell: '#e0e7ff', beispiel: true }, x0 + (i * (breite + 30) + (breite - w) / 2) * k, y0 + 64 * k, k)); });
+    if (nv === 1) G.forEach((g, i) => { const w = Math.max(170, mess(g.w[0], 28, true) + 50); neu.push(objekt('ukarte', { text: g.w[0], w, h: 70, uid, fuell: '#fdf0cf', beispiel: true }, x0 + (i * (breite + 30) + (breite - w) / 2) * k, y0 + 64 * k, k)); });
     unten = y0 + (hoehe + 50) * k; let x = x0, y = unten;
     mische(G.flatMap((g, i) => g.w.slice(nv === 1 ? 1 : 0).map(w => [w, 'z' + i, i]))).forEach(([w, soll]) => { const wb = (Math.max(170, mess(w, 28, true) + 50) + 20) * k; if (x + wb > x0 + G.length * (breite + 30) * k && x > x0) { x = x0; y += 90 * k; } karte(w, { soll }, x, y); x += wb; });
   } else if (typ === 'reihe') {
@@ -448,7 +448,7 @@ T.uebungErzeugen = (typ, text, opt = {}) => {
       if (nv === 3) K = mische(K.concat([0, 1].map(() => ({ c: 'aeilnrst'[Math.floor(Math.random() * 8)], extra: true })))); // ★★★: zwei Buchstaben zu viel
       K.forEach(({ c, extra }, i) => neu.push(objekt('ukarte', extra ? { text: c, w: bw - 6, h: 70, uid, ziehbar: true, soll: null } : { text: c, w: bw - 6, h: 70, uid, ziehbar: true, buchstabe: true, soll: 'w' + wi }, x0 + i * bw * k, y, k)));
       zeichen.forEach((c, i) => neu.push(objekt('uziel', { w: bw, h: 84, uid, id: 'w' + wi + '_' + i, loes: c }, x0 + i * bw * k, y + 90 * k, k)));
-      if (nv === 1) neu.push(objekt('ukarte', { text: zeichen[0], w: bw - 6, h: 70, uid, fuell: '#e0e7ff', beispiel: true }, x0 + 3 * k, y + 97 * k, k));
+      if (nv === 1) neu.push(objekt('ukarte', { text: zeichen[0], w: bw - 6, h: 70, uid, fuell: '#fdf0cf', beispiel: true }, x0 + 3 * k, y + 97 * k, k));
       y += 200 * k;
     });
   } else if (typ === 'karten') { // Karteikarten: Vorderseite A, antippen dreht auf B
@@ -464,17 +464,17 @@ T.uebungErzeugen = (typ, text, opt = {}) => {
   // Knöpfe unter der Übung
   if (!neu.length) { T.toast('Bitte zuerst Inhalte eintragen.'); return; }
   const ky = Math.max(...neu.map(o => o.y + o.h)) + 30 * k;
-  const knoepfe = typ === 'memory' ? [['↺ Neu mischen', 'mischen', '#5b5bd6', '#8e5bd6'], ['💡 Alle aufdecken', 'loesung', '#f59e0b', '#f97316']]
-    : typ === 'karten' ? [['↺ Mischen', 'mischen', '#5b5bd6', '#8e5bd6'], ['🔁 Alle umdrehen', 'loesung', '#f59e0b', '#f97316']]
+  const knoepfe = typ === 'memory' ? [['↺ Neu mischen', 'mischen', '#64748b', '#64748b'], ['💡 Alle aufdecken', 'loesung', '#f59e0b', '#f97316']]
+    : typ === 'karten' ? [['↺ Mischen', 'mischen', '#64748b', '#64748b'], ['🔁 Alle umdrehen', 'loesung', '#f59e0b', '#f97316']]
     : typ === 'luecke' && nv === 3 ? [['💡 Lösung', 'loesung', '#f59e0b', '#f97316']]
-    : typ === 'fehler' && nv === 1 ? [['💡 Lösung', 'loesung', '#f59e0b', '#f97316'], ['↺ Von vorn', 'mischen', '#5b5bd6', '#8e5bd6']]
-    : BAU[typ] ? [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#5b5bd6', '#8e5bd6'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']]
-    : [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Mischen', 'mischen', '#5b5bd6', '#8e5bd6'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']];
+    : typ === 'fehler' && nv === 1 ? [['💡 Lösung', 'loesung', '#f59e0b', '#f97316'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b']]
+    : BAU[typ] ? [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']]
+    : [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Mischen', 'mischen', '#64748b', '#64748b'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']];
   const quelle = { typ, quelle: text, ox: x0, oy: yStart, ok: k, nv };
   const kb = typ === 'memory' || typ === 'karten' ? 300 : 220;
   knoepfe.forEach(([t, a, c1, c2], i) => neu.push(objekt('uknopf', { text: t, aktion: a, uid, farbe: c1, farbe2: c2, ...quelle, w: kb }, x0 + i * (kb + 20) * k, ky, k)));
   if (typ !== 'karten') [1, 2, 3].forEach((s, i) => neu.push(objekt('uknopf', { text: '★'.repeat(s), aktion: 'niveau', stufe: s, uid, ...quelle, w: 110, h: 60,
-    farbe: s === nv ? '#5b5bd6' : '#94a3b8', farbe2: s === nv ? '#8e5bd6' : '#cbd5e1' }, x0 + (knoepfe.length * (kb + 20) + 20 + i * 120) * k, ky + 5 * k, k)));
+    farbe: s === nv ? '#f3bf45' : '#94a3b8', farbe2: s === nv ? '#f3bf45' : '#cbd5e1' }, x0 + (knoepfe.length * (kb + 20) + 20 + i * 120) * k, ky + 5 * k, k)));
   T.snap(); neu.forEach(o => pg.items.push(o));
   if (!fest && y0 > r.y1 - 250 * k) { pg.view.y = 70 - (y0 - 30 * k) * z; } // Übung liegt unterhalb: Tafel dorthin schieben
   T.render();
@@ -601,7 +601,7 @@ T.uebungAktion = knopf => {
 // ---------- Diagramm ----------
 const zahlen = s => parseFloat(String(s).replace(',', '.'));
 const schoen = roh => { const m = 10 ** Math.floor(Math.log10(roh || 1)), r = roh / m; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * m; };
-const DFARB = ['#5b5bd6', '#f59e0b', '#16a34a', '#ec4899', '#0ea5e9', '#8b5cf6'];
+const DFARB = ['#f3bf45', '#64748b', '#16a34a', '#ec4899', '#0ea5e9', '#8b5cf6'];
 B.diagramm = { name: 'Diagramm', gruppe: 'Diagramme', def: { art: 'saeulen', titel: '', daten: 'Tag;Temperatur in °C\nMo;12\nDi;15\nMi;11\nDo;17\nFr;19', ausgleich: false },
   felder: [{ k: 'art', l: 'Art', typ: 'auswahl', opts: [['saeulen', 'Säulendiagramm'], ['balken', 'Balkendiagramm'], ['linie', 'Liniendiagramm'], ['punkte', 'Punktdiagramm (Messwerte)'], ['kreis', 'Kreisdiagramm']] },
     { k: 'titel', l: 'Überschrift', typ: 'text' }, { k: 'daten', l: 'Daten (1. Zeile: Beschriftungen, darunter je Zeile x und y – weitere Spalten = weitere Reihen)', typ: 'tabelle' },
@@ -646,7 +646,7 @@ function diagramm(d, P) {
   const n = rows.length, slot = (balken ? ph : pw) / Math.max(1, n), bb = slot * 0.7 / reihen;
   if (!xNum) rows.forEach((r, i) => { const m = (balken ? top : ml) + slot * (i + 0.5); s += balken ? tx(ml - 10, m, r[0], P.ink, 16, 'end') : tx(m, top + ph + 22, r[0], P.ink, 16); });
   for (let j = 0; j < reihen; j++) {
-    const farbe = DFARB[j % 6], pkt = rows.map((r, i) => [xNum ? xs[i] : i, werte[i][j]]).filter(p => isFinite(p[1]));
+    const farbe = j === 0 && (d.art === 'linie' || d.art === 'punkte') ? '#b37a00' : DFARB[j % 6], pkt = rows.map((r, i) => [xNum ? xs[i] : i, werte[i][j]]).filter(p => isFinite(p[1]));
     const px = ([i]) => xNum ? X(i) : ml + slot * (i + 0.5);
     if (d.art === 'saeulen') pkt.forEach(([i, v]) => { const x = ml + slot * (i + 0.15) + j * bb; s += rc(x, Math.min(Y(v), Y(0)), bb - 4, Math.abs(Y(v) - Y(0)), 'none', farbe, 0, 'rx="4"'); });
     else if (balken) pkt.forEach(([i, v]) => { const y = top + slot * (i + 0.15) + j * bb; s += rc(Math.min(VX(v), VX(0)), y, Math.abs(VX(v) - VX(0)), bb - 4, 'none', farbe, 0, 'rx="4"'); });
@@ -683,7 +683,7 @@ function diaSkala(d, alle) {
 const diaGriff = (x, y, col, quer) => {
   const p = quer ? `M ${f(x - 10)} ${f(y)} L ${f(x + 10)} ${f(y)} M ${f(x - 5)} ${f(y - 5)} L ${f(x - 10)} ${f(y)} L ${f(x - 5)} ${f(y + 5)} M ${f(x + 5)} ${f(y - 5)} L ${f(x + 10)} ${f(y)} L ${f(x + 5)} ${f(y + 5)}`
     : `M ${f(x)} ${f(y - 10)} L ${f(x)} ${f(y + 10)} M ${f(x - 5)} ${f(y - 5)} L ${f(x)} ${f(y - 10)} L ${f(x + 5)} ${f(y - 5)} M ${f(x - 5)} ${f(y + 5)} L ${f(x)} ${f(y + 10)} L ${f(x + 5)} ${f(y + 5)}`;
-  return `<circle cx="${f(x)}" cy="${f(y)}" r="20" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="${f(x)}" cy="${f(y)}" r="18" fill="${col}" stroke="#ffffff" stroke-width="3"/>` +
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="20" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="${f(x)}" cy="${f(y)}" r="18" fill="#3d4956" stroke="#ffffff" stroke-width="3"/>` +
     `<path d="${p}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 /* Wert ziehen: Raster = Zehnerpotenz der Achseneinteilung (Achse 2 / 5 / 10 → 1 / 1 / 10, bei lauter ganzen Zahlen mindestens 1); geändert wird nur die eine Zelle in d.daten */

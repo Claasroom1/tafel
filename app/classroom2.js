@@ -97,11 +97,11 @@ CR.leselineal = () => {
   fang.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); try { fang.setPointerCapture(e.pointerId); } catch (x) {}
     const v = T.page().view, x0 = v.x, y0 = v.y, sx = e.clientX, sy = e.clientY; let bewegt = false;
-    const mv = ev => { if (!bewegt && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; bewegt = true; v.x = x0 + ev.clientX - sx; v.y = y0 + ev.clientY - sy; T.render(); T.renderOver(); };
+    const mv = ev => { if (!bewegt && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; bewegt = true; if (T.ansichtFest && T.ansichtFest()) return; v.x = x0 + ev.clientX - sx; v.y = y0 + ev.clientY - sy; T.render(); T.renderOver(); };
     const ende = ev => { fang.removeEventListener('pointermove', mv); fang.removeEventListener('pointerup', ende); fang.removeEventListener('pointercancel', ende); if (!bewegt && ev.type === 'pointerup') { st.y = lage(ev) - st.hh / 2; upd(); } };
     fang.addEventListener('pointermove', mv); fang.addEventListener('pointerup', ende); fang.addEventListener('pointercancel', ende);
   });
-  fang.addEventListener('wheel', e => { e.preventDefault(); const v = T.page().view; v.y -= e.deltaY; v.x -= e.deltaX; T.render(); T.renderOver(); }, { passive: false });
+  fang.addEventListener('wheel', e => { e.preventDefault(); if (T.ansichtFest && T.ansichtFest()) return; const v = T.page().view; v.y -= e.deltaY; v.x -= e.deltaX; T.render(); T.renderOver(); }, { passive: false });
   ziehen(griff, () => null, e => { st.hh = T.clamp(lage(e) - st.y, 40, 600); upd(); });
   const tasten = e => { if (!lineal || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowDown') { st.y += st.hh; upd(); e.preventDefault(); } else if (e.key === 'ArrowUp') { st.y -= st.hh; upd(); e.preventDefault(); } };
   addEventListener('keydown', tasten);

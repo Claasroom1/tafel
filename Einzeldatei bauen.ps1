@@ -17,6 +17,7 @@ $html = $html -replace '<script>\s*// Installierbar[\s\S]*?</script>\r?\n?', '' 
 $icon = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $basis 'app\icons\icon-192.png')))
 $html = $html.Replace('<link rel="icon" href="app/icons/icon-192.png">', "<link rel=`"icon`" href=`"data:image/png;base64,$icon`">")
 $html = $html.Replace('<link rel="stylesheet" href="app/tafel.css">', "<style>`n" + (Lies 'app\tafel.css') + "`n</style>")
+$html = $html.Replace('<link rel="stylesheet" href="app/bedienung.css">', "<style>`n" + (Lies 'app\bedienung.css') + "`n</style>")
 $geaendert = 0
 $html = [regex]::Replace($html, '<script src="(app/[^"]+\.js)"></script>', {
   param($m) $code = Lies ($m.Groups[1].Value -replace '/', '\')

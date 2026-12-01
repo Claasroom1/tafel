@@ -202,7 +202,7 @@ function wolkeAusZetteln() {
   const zw = Math.max(...alle.map(z => z.w)), s = zw / 220; // gleicher Maßstab wie die Zettel, rechts daneben
   const x = Math.max(...alle.map(z => z.x + z.w)) + zw * 0.4, y = Math.min(...alle.map(z => z.y));
   const o = { t: 'o', id: T.uid(), k: 'wortwolke', d, x, y, w: g.w * s, h: g.h * s, r: 0 };
-  T.snap(); T.addItem(o); T.nachEinfuegen([o.id]); T.allesZeigen();
+  T.snap(); T.addItem(o); T.nachEinfuegen([o.id]); T.allesZeigen(true);
   T.toast('Wortwolke aus ' + zz.length + ' Zetteln – gleiche Begriffe und Punkte machen ein Wort größer.', 4000);
 }
 

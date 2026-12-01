@@ -5,6 +5,8 @@ Läuft komplett im Browser, ohne Installation, ohne Anmeldung und ohne Server: A
 
 **Starten:** `Tafel.html` öffnen – oder nach dem Einrichten von GitHub Pages die Adresse des Repositorys aufrufen.
 
+**Neu (Dezember 2026):** neue Bedienung – wahlweise **Dock** (Leiste unten) oder **Randleiste**, umschaltbar unter ⋯ Mehr › Bedienung. Einfügen nach Fächern mit Suche und Favoriten. Wo was jetzt steht: [Anleitung.md](Anleitung.md).
+
 ## Was die Tafel kann (Auswahl)
 
 - Schreiben mit Stift oder Finger, Textmarker, Radierer, Formen mit Winkeln, Maßen, Umfang und Fläche

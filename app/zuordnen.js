@@ -7,7 +7,7 @@ if (!T.BESCHRIFTUNG || !T.BAUSTEINE) return;
 const { BILD } = T.BESCHRIFTUNG, B = T.BAUSTEINE, LBW = T.BESCHRIFTUNG.LBW || 220, LBH = T.BESCHRIFTUNG.LBH || 56;
 const mische = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const objekt = (k, d, x, y, s) => { const g = T.genObj(k, d, false); return { t: 'o', id: T.uid(), k, d, x, y, w: g.w * s, h: g.h * s, r: 0 }; };
-const KN = [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#5b5bd6', '#8e5bd6'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']];
+const KN = [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']];
 
 function zuordnen(o, id) {
   const pg = T.page(), b = BILD[id], akt = pg.items.find(i => i.id === o.id) || o, uid = T.uid();

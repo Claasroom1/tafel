@@ -41,9 +41,9 @@ const zellen = (x0, y0, C) => ({
   mx: sp => x0 + sp * C + C / 2, oy: ze => y0 + ze * C
 });
 const karte = (titel, jg, hh, inhalt, css = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${hh}" viewBox="0 0 ${W} ${hh}">${DEFS}${css ? `<style>${css}</style>` : ''}` +
-  `<rect x="2" y="2" width="${W - 4}" height="${hh - 4}" rx="26" fill="#ffffff" stroke="#c7d2fe" stroke-width="4"/>` +
-  `<path d="M2 28a26 26 0 0 1 26-26h${W - 56}a26 26 0 0 1 26 26v48h-${W - 4}z" fill="#4f46e5"/>` +
-  tx(36, 40, titel, { g: 32, f: '#fff', w: 700 }) + tx(W - 36, 40, jg, { g: 22, f: '#e0e7ff', a: 'end' }) + inhalt + '</svg>';
+  `<rect x="2" y="2" width="${W - 4}" height="${hh - 4}" rx="26" fill="#ffffff" stroke="#e3d3a6" stroke-width="4"/>` +
+  `<path d="M2 28a26 26 0 0 1 26-26h${W - 56}a26 26 0 0 1 26 26v48h-${W - 4}z" fill="#f3bf45"/>` +
+  tx(36, 40, titel, { g: 32, f: '#2b2105', w: 700 }) + tx(W - 36, 40, jg, { g: 22, f: '#6b4c00', a: 'end' }) + inhalt + '</svg>';
 
 const R = [];
 // Aus den Schritt-Gruppen entstehen die Bilder automatisch: Bild 0 = Aufgabe, Bild k = bis Schritt k (Schritt k gelb), letztes Bild = alles

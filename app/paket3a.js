@@ -487,7 +487,7 @@ B.p3anker = { name: 'Beschriftungspunkte', gruppe: 'intern', def: { W: 100, H: 1
     return { svg: doc(d.W, d.H, s), w: d.W, h: d.H };
   } };
 const objekt = (k, d, x, y, s) => { const g = T.genObj(k, d, false); return { t: 'o', id: T.uid(), k, d, x, y, w: g.w * s, h: g.h * s, r: 0 }; };
-const KN = { pruefen: ['✓ Prüfen', '#16a34a', '#22c55e'], mischen: ['↺ Von vorn', '#5b5bd6', '#8e5bd6'], loesung: ['💡 Lösung', '#f59e0b', '#f97316'] };
+const KN = { pruefen: ['✓ Prüfen', '#16a34a', '#22c55e'], mischen: ['↺ Von vorn', '#64748b', '#64748b'], loesung: ['💡 Lösung', '#f59e0b', '#f97316'] };
 function weltPunkt(bild, u, v) { /* Bildkoordinaten 0…1 → Tafel (auch bei gedrehtem Bild) */
   const lx = (u - 0.5) * bild.w, ly = (v - 0.5) * bild.h, a = (bild.r || 0) * Math.PI / 180;
   return [bild.x + bild.w / 2 + lx * Math.cos(a) - ly * Math.sin(a), bild.y + bild.h / 2 + lx * Math.sin(a) + ly * Math.cos(a)];
@@ -529,7 +529,7 @@ function beschriftenBauen(meta, nv) {
   const knoepfe = nv === 3 ? ['loesung'] : ['pruefen', 'mischen', 'loesung'];
   knoepfe.forEach((a, i) => neu.push(objekt('uknopf', { text: KN[a][0], aktion: a, uid, typ: 'p3b', farbe: KN[a][1], farbe2: KN[a][2], w: 220 }, x0 + i * 240 * k, unten, k)));
   [1, 2, 3].forEach(s => neu.push(objekt('uknopf', { text: '★'.repeat(s), aktion: 'niveau', stufe: s, uid, typ: 'p3b', p3b: meta, w: 110, h: 60,
-    farbe: s === nv ? '#5b5bd6' : '#94a3b8', farbe2: s === nv ? '#8e5bd6' : '#cbd5e1' }, x0 + (knoepfe.length * 240 + 20 + (s - 1) * 120) * k, unten + 5 * k, k)));
+    farbe: s === nv ? '#f3bf45' : '#94a3b8', farbe2: s === nv ? '#f3bf45' : '#cbd5e1' }, x0 + (knoepfe.length * 240 + 20 + (s - 1) * 120) * k, unten + 5 * k, k)));
   /* bei ★★ ohne Ablenker: Hinweis im Toast */
   return { neu, uid };
 }
@@ -562,7 +562,7 @@ const CSS = `
 .p3-nr { width: 30px; height: 30px; border-radius: 50%; background: #dc2626; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .p3-dlg input[type=text] { flex: 1; min-height: 44px; font-size: 17px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line, #cbd5e1); background: var(--surface2, #fff); color: var(--text, #1b1f2a); }
 .p3-dlg button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line, #cbd5e1); background: var(--surface2, #f8fafc); color: var(--text, #1b1f2a); font-size: 16px; cursor: pointer; }
-.p3-dlg button.on, .p3-dlg button.p3-los { background: var(--acc, #5b5bd6); border-color: var(--acc, #5b5bd6); color: #fff; font-weight: 700; }
+.p3-dlg button.on, .p3-dlg button.p3-los { background: var(--acc, #5b5bd6); border-color: var(--acc, #5b5bd6); color: var(--acc-ct, #fff); font-weight: 700; }
 .p3-hinweis { color: var(--muted, #64748b); font-size: 14px; }
 .p3-fuss { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line, #e2e8f0); }
 .p3-fuss .p3-platz { flex: 1; }

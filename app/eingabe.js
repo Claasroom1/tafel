@@ -34,6 +34,7 @@ T.initInput = () => {
         T.setScaleAbout(I, (I.s || 1) * Math.exp(-e.deltaY * 0.0015), lx, ly); T.renderOver(); return;
       }
     }
+    if (T.ansichtFest && T.ansichtFest()) return;
     if (e.ctrlKey) T.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0025));
     else { const v = view(); v.x -= e.shiftKey ? e.deltaY : e.deltaX; v.y -= e.shiftKey ? 0 : e.deltaY; T.render(); T.renderOver(); }
   }, { passive: false });
@@ -510,6 +511,7 @@ function pinch(A, B) {
   return {
     kind: 'gesture',
     move() {
+      if (T.ansichtFest && T.ansichtFest()) return;
       const d = Math.hypot(B.x - A.x, B.y - A.y), c = [(A.x + B.x) / 2 - T.ox, (A.y + B.y) / 2];
       v.z = T.clamp(z0 * d / d0, 0.03, 8); v.x = c[0] - w0[0] * v.z; v.y = c[1] - w0[1] * v.z;
       T.render(); T.renderOver(); T.onZoom && T.onZoom();
@@ -519,7 +521,7 @@ function pinch(A, B) {
 }
 function pan(P) {
   const v = view(), x0 = v.x, y0 = v.y, sx = P.x, sy = P.y;
-  return { kind: 'pan', move(Q) { v.x = x0 + Q.x - sx; v.y = y0 + Q.y - sy; T.render(); T.renderOver(); } };
+  return { kind: 'pan', move(Q) { if (T.ansichtFest && T.ansichtFest()) return; v.x = x0 + Q.x - sx; v.y = y0 + Q.y - sy; T.render(); T.renderOver(); } };
 }
 
 // ---------- Radierer ----------

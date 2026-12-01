@@ -283,13 +283,13 @@ async function alleAuf(art, text) {
   await warte(450);
   return !!dockAuf();
 }
-const dockZu = () => tippe('#dock.auf .dkopf button[title="Seitenleiste schließen"]', '× schließt die Seitenleiste wieder.');
+const dockZu = () => tippe('#dock.auf .dkopf button[title="Seitenleiste schließen"]', '× schließt die Auswahl wieder.');
 /* Classroom-Werkzeug starten – in der Leiste über „☰ Alle ▾“, in der Seitenleiste über die Kacheln */
 async function crStarte(re, text, ersterText) {
   const inDock = () => dockAuf() && finde(knopf('#dock', re, '.tile'));
   const inLeiste = () => finde(knopf('#schnellLeiste', re, '.sl-eintrag'));
   if (!inDock() && !inLeiste()) {
-    const art = await menueAuf('classroom', ersterText || '„Classroom“ antippen.');
+    const art = await menueAuf('classroom', ersterText || '„Klasse“ antippen.');
     if (art === 'leiste' && !inLeiste()) await tippe(() => document.querySelector('#schnellLeiste [data-klapp="alle"]') || finde(knopf('#schnellLeiste', /☰ Alle/)), '„☰ Alle“ klappt alle Classroom-Werkzeuge auf.');
   }
   return tippe(() => inDock() || inLeiste(), text, { nach: 700 });
@@ -305,54 +305,51 @@ async function fensterZu(text) {
 /* ---------- Kapitel ---------- */
 const KAP = [
   { id: 'stift', ico: '✏️', titel: 'Stift / Feder',
-    text: ['Mit dem Stift schreiben Sie wie auf einer Kreidetafel – druckempfindlich und geglättet. Farbe und Stärke stehen direkt daneben in der Werkzeugleiste.',
-      'Ein zweiter Tipp auf „Stift“ öffnet das Stift-Menü: Stift, Kalligrafie-Feder oder Textmarker, ein Effekt (Schatten, Neon, Gold …), die Formerkennung und der Doppeltipp.'],
-    schritte: ['Unten auf „Stift“ tippen.', 'Den Farbpunkt antippen und eine Farbe wählen.', 'Den Stärke-Punkt antippen: S, M, L oder XL.', 'Auf die Tafel schreiben.', 'Nochmals auf „Stift“ tippen: Stiftart, Effekt, Formerkennung. Noch ein Tipp schließt das Menü.'],
+    text: ['Mit dem Stift schreiben Sie wie auf einer Kreidetafel – druckempfindlich und geglättet. Farbe und Stärke stehen in der Optionsleiste über dem Dock bzw. neben der Randleiste.',
+      'Dort wählen Sie auch Stift, Kalligrafie-Feder oder Textmarker, einen Effekt (Schatten, Neon, Gold …), die Formerkennung und den Doppeltipp. Ein zweiter Tipp auf „Stift“ blendet die Optionen aus und wieder ein.'],
+    schritte: ['Auf „Stift“ tippen.', 'In der Optionsleiste eine Farbe antippen.', 'Daneben die Stärke wählen: S, M, L oder XL.', 'Auf die Tafel schreiben.', 'Nochmals auf „Stift“ tippen: Stiftart, Effekt, Formerkennung. Noch ein Tipp schließt das Menü.'],
     video: [
-      async () => { if (S.tool === 'stift' || S.tool === 'marker') T.setTool('auswahl'); await sage('In diesem Video: schreiben, Farbe und Stärke wählen und das Stift-Menü.', 2600); },
-      async () => { await tippe('#t_stift', 'Unten auf „Stift“ tippen – jetzt schreibt der Stift.'); },
+      async () => { if (S.tool === 'stift' || S.tool === 'marker') T.setTool('auswahl'); await sage('In diesem Video: schreiben, Farbe und Stärke wählen und die Optionsleiste.', 2600); },
+      async () => { await tippe('#t_stift', 'Auf „Stift“ tippen – jetzt schreibt der Stift.'); },
       async () => {
-        if (!await tippe('#farben .sw-aktuell, #farben .sw', 'Der Farbpunkt zeigt die aktuelle Farbe. Antippen öffnet die Farbauswahl.')) return;
-        await tippe(() => { const r = $('pop').querySelector('.row'); const sw = r ? [...r.querySelectorAll('.sw')] : []; return sw[2] || sw[1] || sw[0]; }, 'Eine Farbe antippen – fertig. Wir nehmen Blau.');
+        await tippe(() => [...document.querySelectorAll('#farben .sw')][2], 'Die Farben stehen gleich in der Optionsleiste. Wir nehmen Blau.');
       },
       async () => {
-        if (!await tippe('#groessen .sz', 'Daneben die Stärke. Antippen zeigt S, M, L und XL.')) return;
-        await tippe(() => { const sz = [...$('pop').querySelectorAll('.sz-wahl .sz, .sz')]; return sz[2] || sz[sz.length - 1]; }, 'Wir nehmen L – etwas kräftiger.');
+        await tippe(() => [...document.querySelectorAll('#groessen .sz')][2], 'Daneben die Stärke: S, M, L und XL. Wir nehmen L.');
       },
       async () => { untertitel('Jetzt einfach auf die Tafel schreiben.', { top: innerHeight * 0.3, height: 10 }); await warte(900); await schreibeHallo(); await warte(800); },
       async () => {
-        await tippe('#t_stift', 'Noch einmal auf „Stift“ tippen: Das Stift-Menü öffnet sich.');
+        if (!document.querySelector('#kontext.auf')) await tippe('#t_stift', 'Auf „Stift“ tippen zeigt die Optionen.');
+        untertitel('In der Optionsleiste: Stiftart, Formerkennung, Effekt und Doppeltipp.');
         await warte(300);
-        await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #pop button.big, #pop .big')], titelText, 7);
+        await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #kontext .ko, #pop button.big, #pop .big')], titelText, 7);
       },
-      async () => { await tippe('#t_stift', 'Nochmals auf „Stift“ tippen schließt das Menü wieder.'); if (schnell()) T.schnellWeg(); T.closePops(); },
+      async () => { await tippe('#t_stift', 'Nochmals auf „Stift“ tippen blendet die Optionen aus …'); await tippe('#t_stift', '… und wieder ein.'); T.closePops(); },
       async () => { await sage('Tipp: Die Stift-Rückseite bzw. die Stift-Taste wischt weg. Mit dem Finger verschieben und zoomen Sie die Tafel.', 3600); }
     ] },
-  { id: 'hervorheben', ico: '🖍', titel: 'Hervorheben',
-    text: ['„Hervorheben“ sammelt alles zum Zeigen: 🔴 Laserpointer (die Spur verschwindet nach 2 Sekunden), 🔦 Scheinwerfer, 🔍 Lupe, 📖 Leselineal, ⬛ Tafel schwarz und 🎭 Vorhang.',
-      'Zum Markieren von Geschriebenem gibt es im Stift-Menü den Textmarker: durchsichtig, er liegt immer unter der Schrift.'],
-    schritte: ['Unten auf „Hervorheben“ tippen.', 'Eine Hilfe wählen, z. B. „Laserpointer“.', 'Mit dem Stift zeigen oder umkreisen.', 'Zurück zum Schreiben: „Stift“ antippen.', 'Markieren: „Stift“ noch einmal antippen › „Textmarker“ › über das Wort fahren.'],
+  { id: 'hervorheben', ico: '🖍', titel: 'Zeigen (Hervorheben)',
+    text: ['„Zeigen“ sammelt alles zum Zeigen: 🔴 Laserpointer (die Spur verschwindet nach 2 Sekunden), 🔦 Scheinwerfer, 🔍 Lupe, 📖 Leselineal, ⬛ Tafel schwarz und 🎭 Vorhang.',
+      'Zum Markieren von Geschriebenem gibt es in der Optionsleiste des Stifts den Textmarker: durchsichtig, er liegt immer unter der Schrift.'],
+    schritte: ['Auf „Zeigen“ tippen.', 'Eine Hilfe wählen, z. B. „Laserpointer“.', 'Mit dem Stift zeigen oder umkreisen.', 'Zurück zum Schreiben: „Stift“ antippen.', 'Markieren: „Stift“ noch einmal antippen › „Textmarker“ › über das Wort fahren.'],
     video: [
       async () => { untertitel('Zuerst steht schon etwas an der Tafel …', { top: innerHeight * 0.3, height: 10 }); if (S.tool !== 'stift') T.setTool('stift'); await schreibeHallo(); await warte(500); },
-      async () => { await tippe('#t_hervor', 'Unten auf „Hervorheben“ tippen – hier sind die Zeige-Hilfen.'); await warte(300); await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #pop button.big')], titelText, 7); },
-      async () => { await tippe(knopf('#schnellLeiste, #pop', /Laserpointer/), 'Wir nehmen den Laserpointer.'); },
+      async () => { await tippe('#t_hervor', 'Auf „Zeigen“ tippen – hier sind die Zeige-Hilfen.'); await warte(300); await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #kontext .ko, #pop button.big')], titelText, 7); },
+      async () => { await tippe(knopf('#schnellLeiste, #pop, #kontext', /Laserpointer/), 'Wir nehmen den Laserpointer.'); },
       async () => {
         const w = L.wort; untertitel('Mit dem Stift zeigen oder umkreisen – die rote Spur verschwindet nach 2 Sekunden.', { top: w.y0, height: 1 });
         await warte(700); await strich(ellipse((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, (w.x1 - w.x0) / 2 + 40, (w.y1 - w.y0) / 2 + 30, -Math.PI / 2, 48, 1.05)); await warte(2600);
       },
-      async () => { await tippe('#t_hervor', 'Laser aus: „Laser“ antippen …'); await warte(300); await tippe(knopf('#schnellLeiste, #pop', /Laserpointer/), '… und den Laserpointer noch einmal antippen. Oder einfach „Stift“ antippen.'); },
+      async () => { await tippe('#t_hervor', 'Laser aus: „Laser“ antippen …'); await warte(300); await tippe(knopf('#schnellLeiste, #pop, #kontext', /Laserpointer/), '… und den Laserpointer noch einmal antippen. Oder einfach „Stift“ antippen.'); },
       async () => {
         if (S.tool !== 'stift') await tippe('#t_stift', 'Zum Markieren: „Stift“ antippen …');
-        await tippe('#t_stift', 'Ein weiterer Tipp auf „Stift“ öffnet das Stift-Menü.');
-        await tippe(knopf('#schnellLeiste, #pop', /Textmarker/), '„Textmarker“ wählen.');
+        if (!document.querySelector('#kontext.auf')) await tippe('#t_stift', '„Stift“ antippen zeigt die Optionen.'); await tippe(knopf('#schnellLeiste, #pop, #kontext', /Textmarker/), '„Textmarker“ wählen.');
       },
       async () => {
         const w = L.wort; untertitel('Mit dem Textmarker über das Geschriebene fahren – die Schrift bleibt gut lesbar.', { top: w.y0, height: 1 });
         await warte(600); const y = w.y0 + w.u * 0.62; await strich([[w.x0 - 12, y], [w.x1 + 12, y]]); await warte(1200);
       },
       async () => {
-        await tippe('#t_stift', 'Zurück zum Stift: „Marker“ antippen …');
-        await tippe(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #pop button.big')].filter(b => /^\s*Stift(?!art)/.test(b.textContent.trim())), '… und „Stift“ wählen.');
+        if (!document.querySelector('#kontext.auf')) await tippe('#t_stift', '„Marker“ antippen zeigt die Optionen.'); await tippe(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #kontext .ko, #pop button.big')].filter(b => /^\s*Stift(?!art)/.test(b.textContent.trim())), 'Zurück zum Schreiben: „Stift“ wählen.');
         if (schnell()) T.schnellWeg(); T.closePops();
       }
     ] },
@@ -362,19 +359,17 @@ const KAP = [
     schritte: ['„Schwamm“ antippen und „Stellen wegwischen“ wählen.', 'Mit dem Stift über die Stelle fahren.', '„Ganze Striche“: einen Strich antippen – er ist ganz weg.', '„Wischen“ antippen und wählen, was weg soll.', 'Aus Versehen gewischt? „↶ Zurück“.'],
     video: [
       async () => { untertitel('Zuerst steht schon etwas an der Tafel …', { top: innerHeight * 0.3, height: 10 }); if (S.tool !== 'stift') T.setTool('stift'); await schreibeHallo(); await warte(500); },
-      async () => { await tippe('#t_radierer', 'Unten auf „Schwamm“ tippen. Die Auswahl klappt gleich auf.'); await warte(300); await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #pop button.big')], titelText, 4); },
+      async () => { await tippe('#t_radierer', 'Auf „Schwamm“ tippen. Darüber stehen gleich alle Möglichkeiten.'); await warte(300); await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #kontext .ko, #pop button.big')], titelText, 4); },
       async () => {
-        await tippe(knopf('#schnellLeiste, #pop', /Stellen wegwischen/), '„Stellen wegwischen“ wählen.');
+        await tippe(knopf('#schnellLeiste, #pop, #kontext', /Stellen wegwischen/), '„Stellen wegwischen“ wählen.');
         const w = L.wort, x = w.x1 - w.u * 0.3; untertitel('Mit dem Stift über die Stelle fahren – nur dort wird gewischt.', { top: w.y0, height: 1 });
         await warte(500); await strich([[x - 30, w.y0 + w.u * 0.45], [x + 30, w.y0 + w.u * 0.6], [x - 30, w.y0 + w.u * 0.75], [x + 30, w.y0 + w.u * 0.9], [x - 30, w.y0 + w.u * 1.02]]); await warte(700);
       },
       async () => {
-        await tippe('#t_radierer', 'Noch einmal „Schwamm“ …');
-        await tippe(knopf('#schnellLeiste, #pop', /Ganze Striche/), '… und „Ganze Striche“: Ein Tipp löscht den ganzen Strich.');
+        if (!document.querySelector('#kontext.auf')) await tippe('#t_radierer', '„Schwamm“ antippen zeigt die Optionen.'); await tippe(knopf('#schnellLeiste, #pop, #kontext', /Ganze Striche/), '„Ganze Striche“: Ein Tipp löscht den ganzen Strich.');
         const w = L.wort; untertitel('Den Strich antippen – weg ist er.', { top: w.y0, height: 1 }); await tippeTafel(w.x0, w.y0 + w.u * 0.25); await warte(700);
       },
-      async () => { await tippe('#t_wischen', '„Wischen“ fragt kurz nach, was weg soll.'); await warte(300); await zeigeAlle(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #pop button.big')], el => titelText(el).replace(/\(\d+\)/, '').trim(), 3); },
-      async () => { await tippe(knopf('#schnellLeiste, #pop', /Nur Handschrift/), '„✍ Nur Handschrift“: Vorlagen und Bausteine bleiben stehen.'); await warte(900); },
+      async () => { if (!document.querySelector('#kontext.auf')) await tippe('#t_radierer', '„Schwamm“ antippen zeigt die Optionen.'); await tippe(knopf('#schnellLeiste, #pop, #kontext', /Nur Handschrift/), '„Nur Handschrift“: Vorlagen und Bausteine bleiben stehen.'); await warte(900); },
       async () => { await zeige('#t_undo', 'Aus Versehen gewischt? „↶ Zurück“ holt alles wieder.'); }
     ] },
   { id: 'auswahl', ico: '⬚', titel: 'Auswahl & Text',
@@ -382,7 +377,7 @@ const KAP = [
       '⬚ Auswahl: Ein Element antippen – rechts daneben erscheint ☰. Antippen öffnet das Kontextmenü: ✏️ Bearbeiten, ⧉ Duplizieren, ⬆ ⬇ nach vorne/hinten, 🔒 Fixieren und „⚙ Alle Einstellungen …“. Ziehen verschiebt, ⤡ vergrößert, ↻ dreht. Rahmen ziehen wählt mehrere aus. Handschrift antippen wählt das ganze Wort.'],
     schritte: ['„Text“ antippen, dann auf die Tafel tippen.', 'Text eingeben und „OK“ antippen.', '„Auswahl“ antippen und den Text antippen.', '☰ antippen: Das Kontextmenü öffnet sich.', 'Ziehen verschiebt das Element. ✕ schließt das Menü.'],
     video: [
-      async () => { await tippe('#t_text', 'Unten auf „Text“ tippen.'); },
+      async () => { await tippe('#t_text', 'Auf „Text“ tippen.'); },
       async () => { const f = flaeche(); untertitel('Dann auf die Tafel tippen – dort, wo der Text stehen soll.', { top: f.y0, height: 1 }); await warte(900); await tippeTafel(f.x0, f.y0 + 20); },
       async () => {
         const ta = await tippe('#dlg textarea', 'Den Text eingeben – am Board mit der Bildschirmtastatur.', { nurZeigen: true, warten: 3000 });
@@ -410,7 +405,7 @@ const KAP = [
       async () => { await tippe(() => document.querySelector('#selbar .sel-kopf button[title^="Schließen"]') || document.querySelector('#selbar .sel-auf'), '✕ schließt das Menü und hebt die Auswahl auf.'); S.sel = null; T.renderOver(); }
     ] },
   { id: 'seite', ico: '📄', titel: 'Seiten',
-    text: ['Im Feld „Seite“ unten: ◀ vorige Seite, die Seitenzahl, ▶ nächste Seite und ＋ neue Seite.',
+    text: ['Im Seitenfeld (unten links, bei der Randleiste am anderen Rand): ◀ vorige Seite, die Seitenzahl, ▶ nächste Seite und ＋ neue Seite.',
       'Die Seitenzahl antippen öffnet die Seiten-Leiste mit drei Bereichen: 🎨 Hintergrund (weiß, schwarz, grün – kariert, liniert, Schreiblinien, Punkte, Notenlinien), 📑 Inhaltsverzeichnis (alle Seiten als Bildchen, Titel eintippen, umsortieren) und 🛠 Seite & Ansicht (duplizieren, löschen, als Vorlage speichern, Ansicht 100 %).'],
     schritte: ['＋ hängt eine neue Seite an.', '◀ und ▶ blättern.', 'Die Seitenzahl antippen: Die Seiten-Leiste öffnet sich.', 'Hintergrund wählen, z. B. kariert.', '„📑 Inhaltsverzeichnis“ und „🛠 Seite & Ansicht“ ansehen, × schließt.'],
     video: [
@@ -430,13 +425,13 @@ const KAP = [
       },
       async () => { await tippe('#seitenPanel .sp-kopf button[title="Schließen"]', '× schließt die Seiten-Leiste.'); T.seitenLeiste && T.seitenLeiste(false); }
     ] },
-  { id: 'werkzeuge', ico: '📐', titel: 'Werkzeuge',
-    text: ['„Werkzeuge“ enthält Lineal, Geodreieck, Winkelmesser, Zirkel und den wissenschaftlichen Rechner.',
+  { id: 'werkzeuge', ico: '📐', titel: 'Messen und Rechnen',
+    text: ['„Messen“ enthält Lineal, Geodreieck, Winkelmesser, Zirkel und den wissenschaftlichen Rechner.',
       'Antippen blendet ein Werkzeug ein bzw. wieder aus. Mit dem Finger verschieben, mit zwei Fingern drehen und vergrößern. Der Stift zeichnet an der Kante entlang; beim Zirkel den Stift an die Mine setzen und herumfahren.'],
-    schritte: ['„Werkzeuge“ antippen.', 'z. B. „Geodreieck“ antippen – es liegt auf der Tafel.', 'Verschieben mit dem Finger, drehen mit zwei Fingern.', 'Ausschalten: „Werkzeuge“ › „Geodreieck“ noch einmal antippen.', '🧮 Rechner: öffnet ihn als Fenster auf der Tafel (verschieben am Kopf, schließen mit ×).'],
+    schritte: ['„Messen“ antippen.', 'z. B. „Geodreieck“ antippen – es liegt auf der Tafel.', 'Verschieben mit dem Finger, drehen mit zwei Fingern.', 'Ausschalten: „Messen“ › „Geodreieck“ noch einmal antippen.', '🧮 Rechner: öffnet ihn als Fenster auf der Tafel (verschieben am Kopf, schließen mit ×).'],
     video: [
       async () => {
-        const art = await menueAuf('werkzeuge', 'Unten auf „Werkzeuge“ tippen.');
+        const art = await menueAuf('werkzeuge', 'Auf „Messen“ tippen.');
         if (art === 'dock') await zeigeAlle('#dock [data-inst]', el => el.textContent.trim(), 4, 1000);
         else await zeigeAlle('#schnellLeiste .fl-k', el => el.textContent.trim(), 6, 1000);
       },
@@ -447,34 +442,34 @@ const KAP = [
         else await sage('Mit dem Finger verschieben, mit zwei Fingern drehen. Der Stift zeichnet an der Kante entlang.');
       },
       async () => {
-        if (!dockAuf()) await menueAuf('werkzeuge', 'Zum Ausschalten: wieder „Werkzeuge“ …');
+        if (!dockAuf()) await menueAuf('werkzeuge', 'Zum Ausschalten: wieder „Messen“ …');
         await tippe(() => [...document.querySelectorAll('#schnellLeiste .fl-k, #dock [data-inst="geodreieck"]')].filter(b => /Geodreieck/.test(b.textContent)), '… und noch einmal „Geodreieck“ – weg ist es.');
       },
       async () => {
-        if (!dockAuf()) { await menueAuf('werkzeuge', 'Den Rechner gibt es auch hier: „Werkzeuge“ …'); await tippe(knopf('#schnellLeiste', /Rechner/), '… „🧮 Rechner“ öffnet ihn als Fenster auf der Tafel.'); await warte(500); }
+        if (!dockAuf()) { await menueAuf('werkzeuge', 'Den Rechner gibt es auch hier: „Messen“ …'); await tippe(knopf('#schnellLeiste', /Rechner/), '… „🧮 Rechner“ öffnet ihn als Fenster auf der Tafel.'); await warte(500); }
         else await tippe(() => [...document.querySelectorAll('#dock .tile')].filter(b => /Rechner/.test(b.textContent)), '„🧮 Rechner“ öffnet ihn als Fenster auf der Tafel.');
         await zeige(() => document.querySelector('.widget.w-rechner'), 'Der wissenschaftliche Rechner – verschieben am Kopf, schließen mit ×.');
         const w = document.querySelector('.widget.w-rechner'); if (w) w.remove(); if (dockAuf()) await dockZu(); /* Rechner öffnet sich als Fenster – eine Seitenleiste gibt es dann nicht */
       }
     ] },
-  { id: 'einfuegen', ico: '🧩', titel: 'Vorlagen (Einfügen)',
-    text: ['„Vorlagen“ (unten in der Leiste) bringt Vorlagen, Bausteine, Bilder, Karten, Formeln, Erklärungen und mehr auf die Tafel. In der Liste stehen 🧮 Aufgaben und Ihre ⭐ Favoriten; „☰ Alle Vorlagen“ öffnet alles als Seitenleiste – dort mit ☆ Favoriten wählen. Formen (Linien, Flächen, Körper) haben unten einen eigenen Knopf „Formen“.',
-      'Ganz oben in der Seitenleiste: 🔍 Suche – z. B. „Bruch“ findet alle passenden Vorlagen. Eine Vorlage antippen setzt sie in die Mitte der Tafel. Danach: ☰ › „✏️ Texte direkt ändern“ – jede Zeile antippen und neuen Text eintippen.'],
-    schritte: ['„Vorlagen“ antippen, dann „☰ Alle Vorlagen“.', 'Oben suchen, z. B. „Bruch“ – oder links eine Kategorie wählen.', 'Eine Vorlage antippen – sie steht auf der Tafel.', '☰ am Element › „✏️ Texte direkt ändern“.', 'Fertig: „✔ Texte fertig“.'],
+  { id: 'einfuegen', ico: '🧩', titel: 'Einfügen',
+    text: ['„Einfügen“ (in der Leiste) bringt Vorlagen, Bausteine, Bilder, Karten, Formeln, Erklärungen und mehr auf die Tafel. Links stehen Favoriten, Zuletzt benutzt, Ihre eigenen Sachen und die Fächer – mit ☆ Favoriten wählen. Formen (Linien, Flächen, Körper) haben unten einen eigenen Knopf „Formen“.',
+      'Ganz oben: 🔍 Suche – z. B. „Bruch“ findet alle passenden Vorlagen. Eine Vorlage antippen setzt sie in die Mitte der Tafel. Danach: ☰ › „✏️ Texte direkt ändern“ – jede Zeile antippen und neuen Text eintippen.'],
+    schritte: ['„Einfügen“ antippen.', 'Oben suchen, z. B. „Bruch“ – oder links eine Kategorie wählen.', 'Eine Vorlage antippen – sie steht auf der Tafel.', '☰ am Element › „✏️ Texte direkt ändern“.', 'Fertig: „✔ Texte fertig“.'],
     video: [
       async () => {
-        const art = await menueAuf('einfuegen', 'Unten auf „Vorlagen“ tippen.');
+        const art = await menueAuf('einfuegen', 'Auf „Einfügen“ tippen.');
         if (art === 'leiste') await zeige('#schnellLeiste', 'Darin: 🧮 Aufgaben und Ihre ⭐ Favoriten.');
         await alleAuf('einfuegen', '„☰ Alle Vorlagen“ öffnet alles als Seitenleiste.');
       },
       async () => { await zeigeAlle('#dock .kats .kat', el => 'Kategorie: ' + el.textContent.replace(/[☆★]/g, '').trim(), 4, 900); },
       async () => {
         const f = await tippe('#dock .einf-suche', 'Schneller geht es mit der Suche oben.', { fokus: true });
-        if (!f) return; L.gesucht = true; await eintippen(f, 'Bruch'); await warte(700);
-        await zeige('#dock .einf-treffer', 'Alle Vorlagen mit „Bruch“ erscheinen.', { lesen: 1600 });
+        if (!f) return; L.gesucht = true; await eintippen(f, 'Zahlenstrahl'); await warte(700);
+        await zeige('#dock .einf-treffer', 'Alles zu „Zahlenstrahl“ erscheint: Erklärungen, Aufgaben und Vorlagen.', { lesen: 1600 });
       },
       async () => {
-        await tippe('#dock .einf-treffer .tile', 'Eine Vorlage antippen – sie steht in der Mitte der Tafel.', { nach: 700 });
+        await tippe('#dock .einf-treffer .tile[data-fid="einfuegen:Mathe:Zahlenstrahl"]', 'Eine Vorlage antippen – sie steht in der Mitte der Tafel.', { nach: 700 });
         const f = document.querySelector('#dock .einf-suche'); if (f && f.value) { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); }
       },
       async () => { if (dockAuf()) await dockZu(); },
@@ -490,13 +485,13 @@ const KAP = [
       },
       async () => { await tippe(() => document.querySelector('#selbar .sel-kopf button[title^="Schließen"]'), '✕ schließt das Menü.'); S.sel = null; T.renderOver(); }
     ] },
-  { id: 'classroom', ico: '⏱', titel: 'Classroom',
-    text: ['„Classroom“ enthält die Werkzeuge für die Klasse: Klassenliste und Sitzplan, Timer und Stoppuhr, Phasentimer, Arbeitssymbole, Ampel, Lautstärke, Umfrage, Punktestand, Buzzer, Namen ziehen, Glücksrad, Gruppen bilden, Würfel, QR-Code und Feiern.',
+  { id: 'classroom', ico: '⏱', titel: 'Klasse',
+    text: ['„Klasse“ enthält die Werkzeuge für die Klasse: Klassenliste und Sitzplan, Timer und Stoppuhr, Phasentimer, Arbeitssymbole, Ampel, Lautstärke, Umfrage, Punktestand, Buzzer, Namen ziehen, Glücksrad, Gruppen bilden, Würfel, QR-Code und Feiern.',
       'In der Leiste stehen Ihre ⭐ Favoriten; „☰ Alle ▾“ klappt alle Werkzeuge auf – ☆ daneben nimmt eines in die Favoriten. Die Werkzeuge öffnen sich als kleine Fenster; × schließt, 📝 legt sie in die Notizen.'],
-    schritte: ['„Classroom“ antippen, dann „☰ Alle ▾“.', 'Ein Werkzeug antippen, z. B. „Timer / Stoppuhr“.', 'Im Fenster bedienen (Zeit wählen, ▶ Start).', '× schließt das Fenster.', 'Klassenliste und Sitzplan liegen ganz oben unter „Klasse“.'],
+    schritte: ['„Klasse“ antippen, dann „☰ Alle ▾“.', 'Ein Werkzeug antippen, z. B. „Timer / Stoppuhr“.', 'Im Fenster bedienen (Zeit wählen, ▶ Start).', '× schließt das Fenster.', 'Klassenliste und Sitzplan liegen ganz oben unter „Klasse“.'],
     video: [
       async () => {
-        const art = await menueAuf('classroom', 'Unten auf „Classroom“ tippen.');
+        const art = await menueAuf('classroom', 'Auf „Klasse“ tippen.');
         if (art === 'leiste') { await zeige('#schnellLeiste', 'Hier stehen Ihre ⭐ Favoriten.'); await tippe(() => document.querySelector('#schnellLeiste [data-klapp="alle"]') || finde(knopf('#schnellLeiste', /☰ Alle/)), '„☰ Alle ▾“ zeigt alle Classroom-Werkzeuge.'); }
       },
       async () => {
@@ -544,7 +539,7 @@ const KAP = [
     schritte: ['Persönliches in den eigenen Ordner, Geteiltes in den gemeinsamen Ordner.', 'Tablet: Tafel in IServ › Ablageordner › Name › Klasse › Fach speichern.', 'Board: Die Tafel steht in der Liste des Fachs – antippen.', '⚙ › 🧰 Leiste & Favoriten › „📲 Tablet → Smartboard“: beim Beenden fragen und senden.', 'Regelmäßig 💾 Sicherung exportieren.'],
     video: [
       async () => { await sage('Persönliches liegt in Ihrem Ordner, Geteiltes (Vorlagen, Klassenlisten, Sitzpläne) im gemeinsamen Ordner.', 3800); },
-      async () => { await tippe('#bSettings', 'Oben rechts ⚙ Einstellungen öffnen.', { nach: 700 }); },
+      async () => { await tippe('#bMehr', 'Oben rechts „Mehr“ öffnen …'); await tippe(knopf('#pop', /^Einstellungen/), '… und „Einstellungen“.', { nach: 700 }); },
       async () => {
         if (!dlgAuf()) { await fehlt('Einstellungen'); return; }
         const b = finde(knopf('#dlg .einst-links', /Leiste & Favoriten/));

@@ -3,7 +3,7 @@
 (function () {
 const T = window.T = window.T || {};
 
-T.VERSION = '2026-11-29a';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
+T.VERSION = '2026-12-01x';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
 T.CM = 40;                       // Weltpixel pro Zentimeter
 /* Schreiben hat Vorrang: Nebenarbeiten (Sicherung, Seitenbilder, Autospeichern) erst, wenn gerade kein Stift/Finger aufliegt
    und seit „ruhe“ ms nichts geschrieben wurde – dann im Leerlauf des Browsers. Gleicher Schlüssel = nur der letzte Auftrag zählt. */
@@ -883,9 +883,10 @@ T.eraseAt = (items, x, y, r, whole) => {
 
 // ---------- Ansicht ----------
 T.zoomAt = (sx, sy, f) => {
+  if (T.ansichtFest && T.ansichtFest()) return;
   sx -= T.ox; const v = T.page().view, z = T.clamp(v.z * f, 0.03, 8), wx = (sx - v.x) / v.z, wy = (sy - v.y) / v.z;
   v.z = z; v.x = sx - wx * z; v.y = sy - wy * z; T.render(); T.renderOver(); T.onZoom && T.onZoom();
 };
-T.resetView = () => { const v = T.page().view; v.x = 0; v.y = 0; v.z = 1; T.render(); T.renderOver(); T.onZoom && T.onZoom(); };
+T.resetView = () => { if (T.ansichtFest && T.ansichtFest(true)) return; const v = T.page().view; v.x = 0; v.y = 0; v.z = 1; T.render(); T.renderOver(); T.onZoom && T.onZoom(); };
 T.viewCenter = () => { const r = T.viewRect(); return [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2]; };
 })();

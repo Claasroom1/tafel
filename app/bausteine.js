@@ -18,7 +18,7 @@ const pal = (dark, ink) => ({
 // deckender Hintergrund (Hundertertafel, schriftliches Rechnen): Karos/Linien der Tafel scheinen nicht durch; Deckkraft einstellbar
 const F_HG = { k: 'hg', l: 'Hintergrund deckend (%) – 0 = durchsichtig', typ: 'zahl', min: 0, max: 100 };
 /* 🎚 runder Griff für ziehbare Regler (Bruchstreifen, Bruchkreis): art 'h' = ↔, 'ring' = zum Drehen */
-const bruchGriff = (x, y, art) => `<circle cx="${f(x)}" cy="${f(y)}" r="22" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="${f(x)}" cy="${f(y)}" r="20" fill="#1e6fd9" stroke="#ffffff" stroke-width="3"/>` +
+const bruchGriff = (x, y, art) => `<circle cx="${f(x)}" cy="${f(y)}" r="22" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="${f(x)}" cy="${f(y)}" r="20" fill="#3d4956" stroke="#ffffff" stroke-width="3"/>` +
   (art === 'ring' ? `<circle cx="${f(x)}" cy="${f(y)}" r="8" fill="none" stroke="#ffffff" stroke-width="3"/>`
     : `<path d="M ${f(x - 11)} ${f(y)} L ${f(x + 11)} ${f(y)} M ${f(x - 5)} ${f(y - 5)} L ${f(x - 11)} ${f(y)} L ${f(x - 5)} ${f(y + 5)} M ${f(x + 5)} ${f(y - 5)} L ${f(x + 11)} ${f(y)} L ${f(x + 5)} ${f(y + 5)}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
 const hgRect = (d, P, W, H) => { const a = T.clamp(d.hg == null ? 100 : +d.hg, 0, 100) / 100; return a > 0 ? rc(0, 0, W, H, 'none', P.papier, 0, `fill-opacity="${a}" rx="6"`) : ''; };
@@ -149,7 +149,7 @@ T.BAUSTEINE = {
     felder: [{ k: 'start', l: 'Von', typ: 'zahl' }, { k: 'ende', l: 'Bis', typ: 'zahl' }, { k: 'schritt', l: 'Schrittweite (große Striche)', typ: 'zahl', min: 0.0001 }, { k: 'teile', l: 'Unterteilung (kleine Striche je Schritt)', typ: 'zahl', min: 1, max: 20 }, { k: 'abstand', l: 'Abstand je Schritt (cm)', typ: 'zahl', min: 0.5, max: 10 },
       { k: 'beschr', l: 'Beschriftung', typ: 'auswahl', opts: [['alle', 'alle großen Striche'], ['rand', 'nur Anfang, 0 und Ende'], ['keine', 'keine (zum Ausfüllen)']] }, { k: 'farbig', l: 'Negative Zahlen rot, positive blau', typ: 'check' }],
     gen: (d, P) => strahl(d, P, false, 'gerade') },
-  bruchkreis: { name: 'Bruchkreis & Kästchen', gruppe: 'Mathe', def: { n: 4, k: 1, farbe: '#ff8a65', zeigen: false, darst: 'kreis', lage: 'neben' },
+  bruchkreis: { name: 'Bruchkreis & Kästchen', gruppe: 'Mathe', def: { n: 4, k: 1, farbe: '#f3bf45', zeigen: false, darst: 'kreis', lage: 'neben' },
     felder: [{ k: 'k', l: 'Zähler (gefärbte Teile) – oben', typ: 'zahl', min: 0, max: 100 }, { k: 'n', l: 'Nenner (Teile insgesamt) – unten, bis 100', typ: 'zahl', min: 1, max: 100 },
       { k: 'darst', l: 'Darstellung', typ: 'auswahl', opts: [['kreis', 'Bruchkreis'], ['kaestchen', 'Kästchen'], ['beide', 'Bruchkreis und Kästchen']] },
       { k: 'lage', l: 'Bei beiden', typ: 'auswahl', opts: [['neben', 'nebeneinander'], ['unter', 'untereinander']] },
@@ -198,7 +198,7 @@ T.BAUSTEINE = {
       if (n > 1 && (k === 0 || k === n)) k = alt > n / 2 ? n : 0; /* über „12 Uhr“ hinweg: voll bleibt voll, leer bleibt leer */
       return k === alt ? null : { ...d, k };
     } },
-  bruchstreifen: { name: 'Bruchstreifen', gruppe: 'Mathe', def: { n: 5, k: 2, laenge: 14, farbe: '#4fc3f7', zeigen: false },
+  bruchstreifen: { name: 'Bruchstreifen', gruppe: 'Mathe', def: { n: 5, k: 2, laenge: 14, farbe: '#f3bf45', zeigen: false },
     felder: [{ k: 'k', l: 'Zähler (gefärbte Teile) – oben', typ: 'zahl', min: 0, max: 100 }, { k: 'n', l: 'Nenner (Teile insgesamt) – unten, bis 100', typ: 'zahl', min: 1, max: 100 }, { k: 'laenge', l: 'Länge (cm)', typ: 'zahl', min: 4, max: 40 }, { k: 'farbe', l: 'Farbe', typ: 'farbe' }, { k: 'zeigen', l: 'Bruch daneben schreiben', typ: 'check' }],
     gen: (d, P) => {
       const n = Math.max(1, Math.round(d.n)), k = T.clamp(Math.round(d.k), 0, n), L = d.laenge * CM, h = 1.5 * CM, m = 14, W = L + 2 * m + (d.zeigen ? 80 : 0), H = h + 2 * m;

@@ -5,7 +5,7 @@
 (function () {
 const CM = T.CM, R = 4 * CM, SW = 12 * CM, SH = { streifen: 2.4 * CM, rechteck: 6 * CM }, M = 6;
 const f = v => Math.round(v * 10) / 10;
-const FARBEN = [['#fdba74', 'Orange'], ['#fca5a5', 'Rot'], ['#86efac', 'Grün'], ['#93c5fd', 'Blau'], ['#fde68a', 'Gelb'], ['#d8b4fe', 'Lila']];
+const FARBEN = [['#f3bf45', 'Gelb kräftig'], ['#fdba74', 'Orange'], ['#fca5a5', 'Rot'], ['#86efac', 'Grün'], ['#93c5fd', 'Blau'], ['#fde68a', 'Gelb'], ['#d8b4fe', 'Lila']];
 // Umriss eines Stücks im Koordinatensystem des Ganzen (Kreis: Mittelpunkt 0,0; Streifen/Rechteck: links oben 0,0)
 function umriss(d) {
   if (d.form === 'kreis') {
@@ -43,7 +43,7 @@ const B = T.BAUSTEINE;
 /* ◐ durchsichtig / deckend – direkt im Kontextmenü (gilt für alle markierten Elemente; Deckkraft wie beim Schieberegler: it.alpha) */
 const DURCH = { l: '◐ durchsichtig / deckend', aus: o => { const ids = T.S.sel && T.S.sel.ids && T.S.sel.ids.size ? T.S.sel.ids : new Set([o.id]), pg = T.page(), an = !(o.alpha < 1);
   T.snap(); pg.items.forEach((it, i) => { if (ids.has(it.id)) { const n = { ...it }; if (an) n.alpha = 0.5; else delete n.alpha; pg.items[i] = n; } }); T.render(); T.renderOver(); T.changed && T.changed(); } };
-B.bruchstueck = { name: 'Bruchstück', gruppe: 'Mathe', def: { form: 'kreis', nenner: 4, a0: 0, a1: 0.25, farbe: '#fdba74', beschr: true },
+B.bruchstueck = { name: 'Bruchstück', gruppe: 'Mathe', def: { form: 'kreis', nenner: 4, a0: 0, a1: 0.25, farbe: '#f3bf45', beschr: true },
   felder: [{ k: 'farbe', l: 'Farbe', typ: 'auswahl', opts: FARBEN }, { k: 'beschr', l: 'Bruch (1/n) auf das Stück schreiben', typ: 'check' }],
   gen: (d, P) => stueckSvg(d, P) };
 B.bruchganzes = { name: 'Ganzes (Umriss)', gruppe: 'Mathe', def: { form: 'kreis' }, felder: [], gen: (d, P) => ganzesSvg(d, P) };
@@ -52,7 +52,7 @@ B.bruchstuecke = { name: 'Bruchstücke zum Legen', gruppe: 'Mathe', def: { form:
   gen: (d, P) => {
     let s = ''; const w = 2 * R + 60;
     for (let i = 0; i < 4; i++) { const t = (-0.25 + (i + 0.5) / 4) * 2 * Math.PI, dx = 14 * Math.cos(t), dy = 14 * Math.sin(t), U = umriss({ form: 'kreis', a0: i / 4, a1: (i + 1) / 4 });
-      s += `<polygon points="${U.map(p => f(p[0] + w / 2 + dx) + ',' + f(p[1] + w / 2 + dy)).join(' ')}" fill="${FARBEN[i % FARBEN.length][0]}" stroke="${P.ink}" stroke-width="3"/>`; }
+      s += `<polygon points="${U.map(p => f(p[0] + w / 2 + dx) + ',' + f(p[1] + w / 2 + dy)).join(' ')}" fill="${FARBEN[0][0]}" stroke="${P.ink}" stroke-width="3"/>`; }
     return { svg: T._svg.doc(w, w, s), w, h: w };
   } };
 // Ein Stück so auf die Tafel legen, dass der Punkt (gx, gy) des Ganzen auf (wx, wy) liegt
@@ -66,7 +66,7 @@ function ursprung(o) {
   const g = stueckSvg(o.d, T.palette(false)), s = o.w / g.w, a = (o.r || 0) * Math.PI / 180, lx = (-g.B.x0 - g.w / 2) * s, ly = (-g.B.y0 - g.h / 2) * s;
   return [o.x + o.w / 2 + lx * Math.cos(a) - ly * Math.sin(a), o.y + o.h / 2 + lx * Math.sin(a) + ly * Math.cos(a)];
 }
-T.bruchstueckeEinfuegen = ({ form = 'kreis', n = 4, farbe = '#fdba74', beschr = true, ganzes = true } = {}) => {
+T.bruchstueckeEinfuegen = ({ form = 'kreis', n = 4, farbe = '#f3bf45', beschr = true, ganzes = true } = {}) => {
   const [cx, cy] = T.viewCenter(), neu = [];
   const ox = form === 'kreis' ? cx : cx - SW / 2, oy = form === 'kreis' ? cy : cy - (SH[form] || SH.streifen) / 2;
   if (ganzes) { const g = ganzesSvg({ form }, T.palette(false)); neu.push({ t: 'o', id: T.uid(), k: 'bruchganzes', d: { form }, x: ox + g.B.x0, y: oy + g.B.y0, w: g.w, h: g.h, r: 0 }); }
@@ -83,11 +83,11 @@ B.bruchstueck.schnell = d => [
     T.snap(); const pg = T.page(); pg.items = pg.items.filter(i => i.id !== o.id); const A = teil(o.d.a0, m), Bb = teil(m, o.d.a1); T.addItem(A); T.addItem(Bb); T.S.sel = null; T.render(); T.renderOver();
     T.toast(`Halbiert: zwei Stücke zu je 1/${o.d.nenner * 2}.`, 2200); } },
   { l: d.beschr === false ? '½ Bruch zeigen' : '½ Bruch ausblenden', f: dd => ({ d: { ...dd, beschr: dd.beschr === false } }) },
-  { l: '🎨 Farbe wechseln', f: dd => { const i = FARBEN.findIndex(c => c[0] === dd.farbe); return { d: { ...dd, farbe: FARBEN[(i + 1) % FARBEN.length][0] } }; } }, DURCH];
-B.bruchganzes.schnell = () => [DURCH];
+  { l: '🎨 Farbe wechseln', f: dd => { const i = FARBEN.findIndex(c => c[0] === dd.farbe); return { d: { ...dd, farbe: FARBEN[(i + 1) % FARBEN.length][0] } }; } }];
+B.bruchganzes.schnell = () => [];
 // Auswahl vor dem Einfügen: Form, Anzahl der Stücke, Farbe
 T.bruchstueckeMenue = () => {
-  const h = T.h, st = { form: 'kreis', n: 4, farbe: '#fdba74', beschr: true, ganzes: true };
+  const h = T.h, st = { form: 'kreis', n: 4, farbe: '#f3bf45', beschr: true, ganzes: true };
   const zeige = () => {
     const wahl = (arr, k) => h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px' } }, ...arr.map(([v, l]) => h('button', { class: 'big' + (st[k] === v ? ' on' : ''), onclick: () => { st[k] = v; zeige(); } }, l)));
     T.openDlg([h('h2', {}, '🍕 Bruchstücke zum Legen'),
@@ -195,7 +195,7 @@ B.bruchstrahl = { name: 'Brüche am Zahlenstrahl', gruppe: 'Mathe', def: { bruec
     return { svg: T._svg.doc(breite, H, s), w: breite, h: H };
   } };
 // Kontextmenü: ein einfaches Fenster statt „Zahlen anpassen“ – Brüche eintippen, Einteilung und Anzeige mit Knöpfen, Vorschau sofort
-B.bruchstrahl.schnell = () => [{ l: '🔢 Brüche eingeben', aus: o => bruchstrahlDialog(o) }, DURCH];
+B.bruchstrahl.schnell = () => [{ l: '🔢 Brüche eingeben', aus: o => bruchstrahlDialog(o) }];
 T.bruchstrahlDialog = o => bruchstrahlDialog(o);
 function bruchstrahlDialog(o) {
   const h = T.h, d = { ...B.bruchstrahl.def, ...o.d };
@@ -260,7 +260,7 @@ function bvLoesung(d, br) {
 }
 /* Bogen mit Pfeil und Kästchen „· □“ – x1…x2 auf Höhe y0, oben oder unten (für Vorlage und einzelnen Bogenpfeil) */
 function bvBogen(x1, x2, y0, oben, zeichen, zahl, mitKasten) {
-  const akz = '#2563eb', kq = oben ? y0 - 84 : y0 + 84, mx = (x1 + x2) / 2, ly = oben ? y0 - 42 : y0 + 42, a = Math.atan2(y0 - kq, x2 - mx);
+  const akz = '#b37a00', kq = oben ? y0 - 84 : y0 + 84, mx = (x1 + x2) / 2, ly = oben ? y0 - 42 : y0 + 42, a = Math.atan2(y0 - kq, x2 - mx);
   return `<path d="M${f(x1)} ${f(y0)} Q${f(mx)} ${f(kq)} ${f(x2)} ${f(y0)}" fill="none" stroke="${akz}" stroke-width="3"/>`
     + `<path d="M${f(x2)} ${f(y0)} l${f(-15 * Math.cos(a - 0.45))} ${f(-15 * Math.sin(a - 0.45))} M${f(x2)} ${f(y0)} l${f(-15 * Math.cos(a + 0.45))} ${f(-15 * Math.sin(a + 0.45))}" stroke="${akz}" stroke-width="3" fill="none" stroke-linecap="round"/>`
     + `<rect x="${f(mx - 44)}" y="${f(ly - 24)}" width="88" height="48" rx="10" fill="#fff" stroke="${akz}" stroke-width="2"${mitKasten ? ' stroke-dasharray="5 4"' : ''}/>`
@@ -314,7 +314,7 @@ B.bruchvorlage.schnell = d => [
   ...(d.art === 'plus' || d.art === 'minus' ? [{ l: d.erweitern === false ? '➕ Schritt Erweitern' : '➖ Ohne Erweitern (gleichnamig)', f: dd => ({ d: { ...dd, erweitern: dd.erweitern === false } }) }] : []),
   ...(d.art !== 'erweitern' && d.art !== 'kuerzen' ? [{ l: d.kuerzen === false ? '➕ Schritt Kürzen' : '➖ Ohne Kürzen', f: dd => ({ d: { ...dd, kuerzen: dd.kuerzen === false } }) }] : []),
   { l: d.pfeile === false ? '↷ Pfeile zeigen' : '↷ Pfeile ausblenden', f: dd => ({ d: { ...dd, pfeile: dd.pfeile === false } }) },
-  ...(d.pfeile === false ? [] : [{ l: '↗ Pfeile lösen (verschiebbar)', aus: o => bvPfeileLoesen(o) }]), DURCH];
+  ...(d.pfeile === false ? [] : [{ l: '↗ Pfeile lösen (verschiebbar)', aus: o => bvPfeileLoesen(o) }])];
 /* ↷ einzelner Bogenpfeil „· □“ / „: □“ – frei verschieben, breiter ziehen; oben oder unten gebogen */
 B.bruchpfeil = { name: 'Bogenpfeil (· □ / : □)', gruppe: 'Mathe', def: { zeichen: '·', lage: 'oben', breite: 260, zahl: '', kaestchen: true },
   felder: [{ k: 'zeichen', l: 'Zeichen', typ: 'auswahl', opts: [['·', '· (erweitern)'], [':', ': (kürzen)']] }, { k: 'lage', l: 'Bogen', typ: 'auswahl', opts: [['oben', 'nach oben gewölbt'], ['unten', 'nach unten gewölbt']] },
@@ -322,7 +322,7 @@ B.bruchpfeil = { name: 'Bogenpfeil (· □ / : □)', gruppe: 'Mathe', def: { ze
   gen: d => { const W = T.clamp(+d.breite || 260, 120, 900), H = 110, oben = d.lage !== 'unten', y0 = oben ? 96 : 14;
     return { svg: T._svg.doc(W, H, bvBogen(12, W - 12, y0, oben, d.zeichen || '·', d.zahl, d.kaestchen)), w: W, h: H }; } };
 B.bruchpfeil.schnell = d => [{ l: d.lage === 'unten' ? '⤴ nach oben gewölbt' : '⤵ nach unten gewölbt', f: dd => ({ d: { ...dd, lage: dd.lage === 'unten' ? 'oben' : 'unten' } }) },
-  { l: d.zeichen === ':' ? '· erweitern' : ': kürzen', f: dd => ({ d: { ...dd, zeichen: dd.zeichen === ':' ? '·' : ':' } }) }, DURCH];
+  { l: d.zeichen === ':' ? '· erweitern' : ': kürzen', f: dd => ({ d: { ...dd, zeichen: dd.zeichen === ':' ? '·' : ':' } }) }];
 { const KV = T.KACHEL_VARIANTEN = T.KACHEL_VARIANTEN || {}; /* Vorlagen › Mathe: je Rechenart eine Kachel */
   for (const [v, l] of BV_ARTEN) KV['bruchvorlage:' + v] = { name: 'Bruchrechnen: ' + l, d: { art: v } }; }
 })();

@@ -1,5 +1,58 @@
 # Tafel-App – Kurzanleitung
 
+Neue Bedienung seit Dezember 2026. Alle Tafeln, Listen und Einstellungen bleiben erhalten.
+
+## Neu: Dock oder Randleiste
+
+Es gibt zwei Bedienungen. Sie unterscheiden sich nur in der Anordnung und im Aussehen; Tafeln, Werkzeuge und Favoriten sind dieselben.
+
+- **Dock:** Leiste unten in der Mitte, Optionen des gewählten Werkzeugs darüber, Einfügen kommt von unten.
+- **Randleiste:** Leiste am linken oder rechten Rand, Optionen daneben, alle Seiten als Vorschau am anderen Rand.
+
+**Umschalten:** auf der Startseite oben rechts, an der Tafel über **⋯ Mehr › Bedienung** oder in **Einstellungen › Leiste & Favoriten**. Dort lässt sich auch „Dock oben“ oder „Randleiste rechts“ wählen.
+
+## Wo finde ich was?
+
+Die Kapitel weiter unten stammen aus der bisherigen Anleitung. Die Funktionen sind gleich, nur einige Wege sind neu:
+
+| Bisher | Jetzt |
+|---|---|
+| 📁 Tafel ▾ | ☰ ganz links oben |
+| Vorlagen › ☰ Alle Vorlagen | **Einfügen** (links die Fächer und Bereiche, oben die Suche) |
+| Vorlagen › Mathe › 📘 Erklärungen | **Einfügen › Mathe › Erklärungen** |
+| 🧮 Aufgaben | **Einfügen › Mathe / Sprachen / NaWi › Aufgaben**; Suche findet jedes Thema |
+| Meine Vorlagen, Arbeitsblätter | **Einfügen › Meine Sachen** |
+| ⭐ Favoriten der Vorlagen-Liste | **Einfügen › Favoriten** – nach Fächern und darin nach Vorlagen, Erklärungen, Aufgaben geordnet; daneben „Zuletzt benutzt“ |
+| Stift nochmals antippen (Stift-Menü), Farbe, Stärke | **Optionsleiste** (erscheint von selbst; Stift nochmals antippen blendet sie aus und ein) |
+| Schwamm ▾ und 🧹 Wischen | Optionsleiste des Schwamms: Stellen, ganze Striche, nur Handschrift, nur Bausteine, Seite leeren |
+| Werkzeuge | **Messen** |
+| Classroom | **Klasse** (ohne eigene Favoriten stehen dort Timer, Phasentimer, Namen ziehen, Gruppen, Ampel, Sitzplan, Klassenliste) |
+| Hervorheben | **Zeigen** |
+| Feld „Seite“ in der Leiste (Zahl mit Palette: Hintergrund, Inhaltsverzeichnis, Ansicht) | Dock: unten links · Randleiste: Seitenvorschau |
+| Seite löschen, duplizieren, umsortieren | Randleiste: Seitenleiste am Rand antippen, sie wird groß; unter jeder Seite ↑ ↓, Duplizieren und Löschen · Dock: Pfeil im Seitenfeld antippen |
+| 100 %, Alles zeigen, Start, Folie | Dock: unten rechts · Randleiste: unter der Seitenvorschau |
+| 🎬 Video, ✨ Animation, ⇅ Import/Export, 🌓, ⚙, ⛶ | **⋯ Mehr** oben rechts |
+| 💾 Speichern ▾ | ☰ oben links oder **⋯ Mehr › Speichern als …**; Strg+S wie bisher |
+| ❓ Hilfe | **⋯ Mehr › Hilfe und Lernvideos** |
+| Wischen, Aufgaben, Favoriten als eigene Knöpfe | ausgeblendet; lange auf die Leiste drücken und wieder einblenden |
+
+**Suchen** (oben rechts oder Strg+K) findet Vorlagen, Erklärungen, Aufgabenthemen, Klassen- und Messwerkzeuge und Funktionen wie „kariert“, „Vollbild“ oder „Einstellungen“.
+
+**Beide Bedienungen:** Das Optionsfeld (Stift, Schwamm …) schließt sich, sobald Sie auf der Tafel weiterarbeiten; nochmals auf das Werkzeug tippen öffnet es wieder. Auch die große Seitenliste schließt sich dann.
+
+**Durchscheinen lassen:** Objekt auswählen, dann im Kontextmenü (☰) „Durchscheinen lassen“ oder in der Optionsleiste „Durchscheinen“. Nochmals antippen macht es wieder deckend; stufenlos geht es unter „Alle Einstellungen“. Neue Bruchkreise, Bruchstreifen, Bruchstücke und Diagramme sind gelb wie das Menü (Farbe unter ✏️ Bearbeiten).
+
+**Ansicht feststellen (Schloss bei 100 %):** sperrt Zoomen und Verschieben der Tafel – mit Finger, zwei Fingern, Mausrad, „Verschieben“ und Übersichtskarte. Es gilt für alle Seiten dieser Tafel und wird mit ihr gespeichert. Schreiben, Objekte bewegen und Blättern gehen weiter. Nochmals antippen löst die Ansicht wieder. Werden Aufgaben oder Vorlagen eingefügt, die sonst nicht zu sehen wären, rückt die Tafel trotzdem dorthin.
+
+**Offen lassen** (Stecknadel neben der Suche): Einfügen bleibt nach dem Antippen geöffnet. Sonst schließt es sich, sobald etwas eingefügt ist.
+
+**Startseite:** Suche über alle eigenen Tafeln, Vorschaubild je Tafel (antippen öffnet), Klassen und Fächer nebeneinander.
+
+
+---
+
+# Ausführliche Anleitung
+
 > Für zu Hause: Repository als ZIP herunterladen, entpacken und `Desktop-Verknüpfung erstellen.bat` ausführen (siehe README, „Für zu Hause herunterladen“). Alternativ die Tafel über die Webadresse öffnen.
 Eine digitale Tafel für das Smartboard. Läuft ohne Installation in Microsoft Edge.
 

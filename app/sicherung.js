@@ -11,7 +11,7 @@ const F = T.ablage; if (!F) return;
 const LETZTE = 'tafelapp.sicherung.letzte', HINWEIS = 'tafelapp.sicherung.hinweis';
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const schreib = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const gehoert = k => /^(tafelapp|tafelgeraet)\./.test(k) && !/^tafelapp\.sicherung\./.test(k);
+const gehoert = k => (/^(tafelapp|tafelgeraet)\./.test(k) || k === 'tafel-uebungslisten') && !/^tafelapp\.sicherung\./.test(k);
 const speicherAlle = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (gehoert(k)) o[k] = localStorage.getItem(k); } } catch (e) { /* kein Zugriff */ } return o; };
 
 // Dauerhaften Speicher anfordern (iPad: wirkt vor allem in der App vom Home-Bildschirm)

@@ -53,7 +53,7 @@ T.puzzleEchtStart = bild => {
       const gerade = { ...bild, r: 0 }, { teile, uid } = await bauen(gerade, sp, ze);
       const rahmen = { ...gerade, id: T.uid(), alpha: 0.18, fest: true, d: { ...gerade.d, puzzleRahmen: { uid, orig: bild, teile: sp * ze } } }; /* blasse Vorlage als Rahmen */
       T.snap(); const pg = T.page(); pg.items = pg.items.filter(i => i.id !== bild.id); pg.items.push(rahmen, ...mischen(teile, rahmen));
-      S.sel = null; T.render(); T.renderOver(); T.allesZeigen && T.allesZeigen();
+      S.sel = null; T.render(); T.renderOver(); T.allesZeigen && T.allesZeigen(true);
       T.toast('🧩 Puzzle: Teile mit dem Finger in den Rahmen schieben – passt ein Teil, rastet es ein. Rahmen antippen: mischen, lösen, beenden.', 6000);
     } catch (e) { T.toast('Das Bild ließ sich nicht zerschneiden: ' + (e.message || e), 4000); }
   };
