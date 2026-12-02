@@ -3,7 +3,7 @@
 (function () {
 const T = window.T = window.T || {};
 
-T.VERSION = '2026-12-01x';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
+T.VERSION = '2026-12-02a';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
 T.CM = 40;                       // Weltpixel pro Zentimeter
 /* Schreiben hat Vorrang: Nebenarbeiten (Sicherung, Seitenbilder, Autospeichern) erst, wenn gerade kein Stift/Finger aufliegt
    und seit „ruhe“ ms nichts geschrieben wurde – dann im Leerlauf des Browsers. Gleicher Schlüssel = nur der letzte Auftrag zählt. */
@@ -245,7 +245,7 @@ T.winkelMalen = (ctx, pg, dark, px) => {
 };
 // 📐 Winkel unter dem Finger finden (Zahl oder Bogen) und einzeln umschalten: Zahl → „?“ → leer → Zahl
 T.winkelAt = (wx, wy, px) => {
-  const pg = T.page(); if (!pg || !T._wkOrte || !(pg.items.some(i => i.kw || i.ms || i.mu || i.mf || i.mo || i.fz === 'winkel') || (!pg.winkelAus && pg.items.some(i => i.wk && !i.wkAus)))) return null;
+  const pg = T.page(); if (!pg || !T._wkOrte || !(pg.items.some(i => i.kw || i.ms || i.mu || i.mf || i.mo || i.mh || i.fz === 'winkel') || (!pg.winkelAus && pg.items.some(i => i.wk && !i.wkAus)))) return null;
   const orte = T._wkOrte.get(pg) || [], tol = 6 * (px || 1);
   /* in der farbigen Winkelfläche (Kreissektor am Scheitel) */
   const imSektor = q => { if (!q) return false; const dist = Math.hypot(wx - q.x, wy - q.y); if (dist > q.r + tol || dist < 2) return false;
@@ -478,9 +478,9 @@ T.masseMalen = (ctx, pg, dark, px, drag) => {
       ctx.save(); if (dr) ctx.translate(dr.dx, dr.dy); T.formelKasten(ctx, pg, it, KF, dark, px, fk, dr); ctx.restore();
       continue;
     }
-    if (it.t !== 's' || !(it.ms || it.mu || it.mf || it.mo) || !it.p) continue;
+    if (it.t !== 's' || !(it.ms || it.mu || it.mf || it.mo || it.mh) || !it.p) continue;
     const W = T.formMasse(it); if (!W) continue;
-    const FF = it.mo ? T.formFormeln(it, W) : null, nm = FF && FF.namen; /* 🧮 mit Formeln: Seiten heißen a, b, c … */
+    const FF = it.mo || it.mh ? T.formFormeln(it, W) : null, nm = it.mo && FF && FF.namen; /* 🧮 mit Formeln: Seiten heißen a, b, c … */
     ctx.save(); if (drag && T.S.sel && T.S.sel.ids.has(it.id)) ctx.translate(drag.dx, drag.dy);
     const P = it.p, mx = P.reduce((s, q) => s + q[0], 0) / P.length, my = P.reduce((s, q) => s + q[1], 0) / P.length;
     const name = (t, x, y) => { ctx.font = `italic 700 ${fs}px Segoe UI`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5 * px; ctx.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.92)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
@@ -505,7 +505,9 @@ T.masseMalen = (ctx, pg, dark, px, drag) => {
         else { name('a', (M[0] + Ea[0]) / 2, M[1] + fs * 1.1); name('b', M[0] - fs * 1.2, (M[1] + Eb[1]) / 2); }
       }
     }
-    if (FF) for (const L of FF.H) { strich(L.a, L.b); name(L.t, (L.a[0] + L.b[0]) / 2 + fs * 0.8, (L.a[1] + L.b[1]) / 2); } /* Höhe h bzw. Diagonalen e, f */
+    if (FF) for (const [hj, L] of FF.H.entries()) { if (!it.mo && L.t !== 'h') continue; { /* gestrichelte Höhe: Lücke um sichtbare Winkelangaben (Gradzahl bzw. ?), damit nichts durchgestrichen wird */ const frei = orte.filter(o => o.sek && T.winkelZustand(pg, o.key) !== 'leer'); ctx.save(); if (frei.length) { ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 2e6); for (const o of frei) { ctx.moveTo(o.x + fs * 0.95, o.y); ctx.arc(o.x, o.y, fs * 0.95, 0, Math.PI * 2); } ctx.clip('evenodd'); } strich(L.a, L.b); ctx.restore(); } const dx = L.b[0] - L.a[0], dy = L.b[1] - L.a[1], ln = Math.hypot(dx, dy) || 1, ox = -dy / ln * fs * 0.85, oy = dx / ln * fs * 0.85; let best = null;
+      for (let t = 0.15; t <= 0.86; t += 0.05) for (const s of [1, -1]) { const x = L.a[0] + dx * t + s * ox, y = L.a[1] + dy * t + s * oy, d = Math.min(...P.map(q => Math.hypot(q[0] - x, q[1] - y))) - Math.abs(t - 0.5) * fs * 0.6; if (!best || d > best[2]) best = [x, y, d]; }
+      if (it.mh && L.t === 'h') schreibe('h = ' + z(Math.hypot(dx, dy) / T.CM) + ' cm', best[0], best[1], it.id + '#m9' + hj); else name(L.t, best[0], best[1]); } /* Höhe h bzw. Diagonalen e, f */
     let yU = Math.max(...P.map(q => q[1])) + fs * 1.6 + it.w + ((it.ms || nm) && W.art === 'vieleck' ? fs * 1.8 : 0); /* unter den Seitenlängen */
     if ((it.mu && W.u != null) || (it.mf && W.f != null)) { // Umfang und Flächeninhalt unter der Form
       const ca = W.ca ? '≈ ' : '= ';
@@ -514,7 +516,7 @@ T.masseMalen = (ctx, pg, dark, px, drag) => {
       let x = mx - ges / 2; teile.forEach((t, i) => { schreibe(t[0], x + br[i] / 2, yU, it.id + t[1], true); x += br[i] + luecke; });
       yU += fs * 1.8;
     }
-    if (FF && FF.Z.length) T.formelKasten(ctx, pg, it, FF, dark, px, fk, drag && T.S.sel && T.S.sel.ids.has(it.id) ? drag : null);
+    if (it.mo && FF && FF.Z.length) T.formelKasten(ctx, pg, it, FF, dark, px, fk, drag && T.S.sel && T.S.sel.ids.has(it.id) ? drag : null);
     ctx.restore();
   }
 };
@@ -757,7 +759,7 @@ T.paintPage = (ctx, pg, rect, px, o = {}) => {
   if (!pg.winkelAus && pg.items.some(i => i.wk)) T.winkelMalen(ctx, pg, dark, px); // 📐 Winkel zwischen Linien (auf der Seite ausblendbar)
   if (mitKw) T.kreisWinkelMalen(ctx, pg, dark, px, 'text', drag);
   if (pg.items.some(i => i.fz === 'winkel')) T.winkelFormMalen(ctx, pg, dark, px, drag); /* ∠ drehbarer Winkel: Bogen, Gradzahl, Winkelart */
-  if (pg.items.some(i => i.ms || i.mu || i.mf || i.mo || (i.t === 'o' && i.d && (i.d.volumen || i.d.oberflaeche)))) T.masseMalen(ctx, pg, dark, px, drag); /* 📏 Maße, Umfang, Flächeninhalt – 🧊 Volumen, Oberfläche */
+  if (pg.items.some(i => i.ms || i.mu || i.mf || i.mo || i.mh || (i.t === 'o' && i.d && (i.d.volumen || i.d.oberflaeche)))) T.masseMalen(ctx, pg, dark, px, drag); /* 📏 Maße, Umfang, Flächeninhalt – 🧊 Volumen, Oberfläche */
   if (T.zellSchatten) each(it => it.t === 'o' && T.hatZellSchatten(it), it => T.zellSchatten(ctx, it, dark)); // Zellenschatten liegt auch über Handschrift
   each(it => it.t === 'o' && it.k === 'abdeckung', it => T.drawObj(ctx, it, dark, px)); // Abdeckung liegt über allem
 };
@@ -883,7 +885,7 @@ T.eraseAt = (items, x, y, r, whole) => {
 
 // ---------- Ansicht ----------
 T.zoomAt = (sx, sy, f) => {
-  if (T.ansichtFest && T.ansichtFest()) return;
+  if (T.ansichtFest && T.ansichtFest(false, 'zoom')) return;
   sx -= T.ox; const v = T.page().view, z = T.clamp(v.z * f, 0.03, 8), wx = (sx - v.x) / v.z, wy = (sy - v.y) / v.z;
   v.z = z; v.x = sx - wx * z; v.y = sy - wy * z; T.render(); T.renderOver(); T.onZoom && T.onZoom();
 };

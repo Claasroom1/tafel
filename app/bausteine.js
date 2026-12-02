@@ -377,10 +377,21 @@ T.BAUSTEINE = {
       return { svg: doc(W, H, s), w: W, h: H };
     } },
   abdeckung: { name: 'Abdeckung', gruppe: 'Werkzeug', def: { text: 'Abdeckung – zum Aufdecken verschieben' },
-    felder: [{ k: 'text', l: 'Beschriftung', typ: 'text' }],
+    felder: [{ k: 'art', l: 'Aussehen', typ: 'auswahl', opts: [['', 'grau gestreift'], ['vorhang', 'schwarzer Vorhang']] }, { k: 'text', l: 'Beschriftung', typ: 'text' }],
     gen: (d, P) => {
       const W = +d.bw || 16 * CM, H = +d.bh || 8 * CM; /* bw/bh: an den Seiten gezogen – schmaler, länger … (Muster und Schrift bleiben unverzerrt) */
       const lang = String(d.text || '').length || 1, quer = H > W * 1.4, fs = Math.max(12, Math.min(26, (quer ? H : W) * 0.9 / (lang * 0.56), (quer ? W : H) * 0.5));
+      if (d.art === 'vorhang') { /* schwarzer Vorhang: senkrechte Falten (leicht unregelmäßig), oben und unten dunkler */
+        const n = Math.max(6, Math.round(W / 46)), gr = []; let summe = 0; for (let i = 0; i < n; i++) { const b = 1 + 0.28 * Math.sin(i * 2.4) + 0.16 * Math.sin(i * 5.1 + 1); gr.push(b); summe += b; }
+        const c = k => { const z = Math.round(Math.max(0, k)); return `rgb(${z},${z},${z + (z > 12 ? 2 : 1)})`; };
+        let defs = '', fl = '', x = 0;
+        gr.forEach((b, i) => { const w = W * b / summe, hell = 34 + 10 * Math.sin(i * 3.3) + 6 * Math.sin(i * 1.7);
+          defs += `<linearGradient id="vf${i}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${c(2)}"/><stop offset=".16" stop-color="${c(hell * 0.3)}"/><stop offset=".42" stop-color="${c(hell)}"/><stop offset=".56" stop-color="${c(hell * 0.72)}"/><stop offset=".82" stop-color="${c(hell * 0.18)}"/><stop offset="1" stop-color="${c(1)}"/></linearGradient>`;
+          fl += `<rect x="${f(x)}" y="0" width="${f(w + 1)}" height="${f(H)}" fill="url(#vf${i})"/>`; x += w; });
+        defs += '<linearGradient id="vsch" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".14" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><clipPath id="vclip"><rect width="' + f(W) + '" height="' + f(H) + '" rx="10"/></clipPath>';
+        const s = `<defs>${defs}</defs><g clip-path="url(#vclip)"><rect width="${f(W)}" height="${f(H)}" fill="#060607"/>${fl}<rect width="${f(W)}" height="${f(H)}" fill="url(#vsch)"/></g>` +
+          (String(d.text || '').trim() ? tx(W / 2, H / 2, d.text, '#d6d9df', fs, 'middle', 'font-weight="600" paint-order="stroke" stroke="#000" stroke-opacity=".55" stroke-width="3"' + (quer ? ` transform="rotate(-90 ${f(W / 2)} ${f(H / 2)})"` : '')) : '');
+        return { svg: doc(W, H, s), w: W, h: H }; }
       const s = `<defs><pattern id="st" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="28" height="28" fill="#cfd6df"/><rect width="14" height="28" fill="#c3cbd5"/></pattern></defs>` + rc(0, 0, W, H, '#8a96a6', 'url(#st)', 4, 'rx="10"') +
         tx(W / 2, H / 2, d.text, '#37414f', fs, 'middle', 'font-weight="600"' + (quer ? ` transform="rotate(-90 ${f(W / 2)} ${f(H / 2)})"` : '')); /* hoch und schmal: Schrift senkrecht */
       return { svg: doc(W, H, s), w: W, h: H };

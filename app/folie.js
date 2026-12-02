@@ -118,7 +118,7 @@ function bedienung() {
   ziehen(leiste, (dx, dy, st) => { T.opts.folieLage = { ...st.B, x: st.B.x + dx, y: st.B.y + dy }; lage(); T.render(); T.renderOver(); }); /* an der ganzen Leiste greifen: die Folie samt Inhalt verschieben */
 }
 const verschiebe = (it, dx, dy) => { const n = { ...it }; if (n.p) n.p = n.p.map(q => [q[0] + dx, q[1] + dy, ...q.slice(2)]); if (n.x != null && n.y != null) { n.x += dx; n.y += dy; } return n; };
-function lage() { const B = bereich(); if (leiste) { leiste.style.left = (B.x + B.w / 2) + 'px'; leiste.style.top = Math.max(58, B.y - 22) + 'px'; } for (const el of ecken) { const k = el.dataset.k; el.style.left = (k[0] === 'l' ? B.x - 6 : B.x + B.w - 30) + 'px'; el.style.top = (k[1] === 'o' ? B.y - 6 : B.y + B.h - 30) + 'px'; } }
+function lage() { const B = bereich(); if (leiste) { const lw = leiste.offsetWidth || 560, lh = leiste.offsetHeight || 44, oben = B.y - lh - 10, unten = B.y + B.h + 10; leiste.style.transform = 'none'; leiste.style.left = T.clamp(B.x, 8, Math.max(8, innerWidth - lw - 8)) + 'px'; leiste.style.top = (oben >= 62 || unten + lh > innerHeight - 8 ? Math.max(62, oben) : unten) + 'px'; } for (const el of ecken) { const k = el.dataset.k; el.style.left = (k[0] === 'l' ? B.x - 6 : B.x + B.w - 30) + 'px'; el.style.top = (k[1] === 'o' ? B.y - 6 : B.y + B.h - 30) + 'px'; } }
 function ziehen(el, fn) {
   el.addEventListener('pointerdown', e => {
     if (el.id === 'folieLeiste' && e.target.closest && e.target.closest('button, input')) return; /* Knöpfe und Regler bleiben bedienbar */

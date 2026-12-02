@@ -573,6 +573,7 @@ function bemassTabelle(ids, nachher, ohneTitel) {
   const gibt = f => !mitAuswahl || W.some(f);
   for (const [k, l, art, f] of [['ms', '📏 Seitenlängen', 'm', Boolean], ['mu', '⭕ Umfang', 'u', w => w && w.u != null], ['mf', '▦ Fläche', 'f', w => w && w.f != null], ['mo', '🧮 Formeln', ['Ff', 'Fr', 'Fe'], w => w && (w.u != null || w.f != null)]]) /* Formeln: ein Auge für Formel, Rechnung und Ergebnis zusammen */
     if (gibt(f)) Z.push([l, mitAuswahl ? alle(k) : !!M[k], () => { const an = mitAuswahl ? !alle(k) : !M[k]; if (mitAuswahl) schalte(k, an); else neuSetzen(k, an); }, art]);
+  if (mitAuswahl && sel.some((i, n) => { const F = W[n] && T.formFormeln(i, W[n]); return F && F.H.some(L => L.t === 'h'); })) Z.push(['📐 Höhe h', alle('mh'), () => schalte('mh', !alle('mh')), 'm']);
   const moAn = (mitAuswahl ? alle('mo') : !!M.mo) && gibt(w => w && (w.u != null || w.f != null)), schreibweisen = {};
   if (moAn && mitAuswahl) { /* 🧮 welche Formeln an der Form stehen: Umfang, Flächeninhalt, Bogenlänge */
     const da = new Set(); sel.forEach((i, n) => { const F = W[n] && T.formFormeln(i, W[n]); if (F) { F.Z.forEach(z => z[3] && da.add(z[3].l)); for (const [l, vs] of Object.entries(F.V || {})) if (vs.length > 1 && !schreibweisen[l]) schreibweisen[l] = vs; } });
@@ -1891,7 +1892,8 @@ function kachelListe(kat, tile) {
     tile(h('div', { class: 'em' }, '🖼️'), 'Bild', () => bildEinfuegen()),
     tile(h('div', { class: 'em' }, '📄'), 'PDF-Seiten', () => pdfEinfuegen()),
     tile(h('div', { class: 'em' }, '🔤'), 'Text', () => T.textDialog(null)),
-    tile(h('img', { src: T.thumb('abdeckung'), alt: '' }), 'Abdeckung', () => insertObj('abdeckung', { ...T.BAUSTEINE.abdeckung.def }))];
+    tile(h('img', { src: T.thumb('abdeckung'), alt: '' }), 'Abdeckung', () => insertObj('abdeckung', { ...T.BAUSTEINE.abdeckung.def })),
+    tile(h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(T.genObj('abdeckung', { art: 'vorhang', text: '' }, false).svg), alt: '' }), 'Vorhang zum Wegschieben', () => insertObj('abdeckung', { ...T.BAUSTEINE.abdeckung.def, art: 'vorhang', text: '' }))];
   if (kat === 'Belehrungen' && !lernenVorn) { /* Hinweis „ohne Gewähr“ vor den Belehrungs-Tafeln */
     lernenVorn = true;
     try { return [h('p', { class: 'hint', style: { width: '100%', margin: '0 0 6px' } }, '⚖️ Sorgfältig erstellt, aber ohne Gewähr – maßgeblich sind die gültigen Erlasse und die Regeln der Schule. Schulspezifisches unter ✏️ Bearbeiten ergänzen.')].concat(kachelListe(kat, tile)); }
@@ -2785,7 +2787,7 @@ function exportPop(el) {
     h('button', { class: 'big', onclick: async () => { T.closePops(); const c = await renderPage(T.basisSeite ? T.basisSeite() : T.page()); c.toBlob(b => T.downloadBlob(b, `${name()} – Seite ${S.page + 1}.png`)); } }, '🖼 Diese Seite als PNG'),
     h('button', { class: 'big', onclick: async () => { T.closePops(); const c = await renderPage(T.basisSeite ? T.basisSeite() : T.page(), 3000, true); c.toBlob(b => T.downloadBlob(b, `${name()} – Ausschnitt.png`)); } }, '🖼 Sichtbarer Ausschnitt als PNG'),
     h('button', { class: 'big', onclick: () => { T.closePops(); druckePDF(); } }, '📄 Alle Seiten als PDF (Drucken → „Als PDF speichern“)'),
-    h('button', { class: 'big', onclick: () => { T.closePops(); F.download(S.board); } }, '💾 Tafel-Datei herunterladen (.tafel.json)')));
+    h('button', { class: 'big', title: 'Als Tafel-Datei an einem Ort Ihrer Wahl sichern (USB-Stick, IServ, OneDrive, am iPad: „In Dateien sichern“)', onclick: () => { T.closePops(); speichernUnter(); } }, '📤 Speichern unter … (als Tafel-Datei)')));
 }
 async function druckePDF() {
   toast('PDF wird vorbereitet …');
@@ -3419,9 +3421,8 @@ $('bArchiv').onclick = e => {
       zeile('📤 Speichern unter … (als Datei)', speichernUnter, 'Als Datei an einem Ort Ihrer Wahl sichern (USB-Stick, IServ, OneDrive, am iPad: „In Dateien sichern“)'),
       zeile('⭐ Zu „Meine Aufgaben“ …', () => $('bSave').onclick({ currentTarget: el }), 'Diese Seite oder die Auswahl als eigene Aufgabe speichern'),
       T.alsVorlage ? zeile('📌 Als Vorlage speichern …', () => $('bSave').onclick({ currentTarget: el }), 'Diese Seite oder die Auswahl als Vorlage speichern – später unter Vorlagen › 📌 Meine Vorlagen') : '',
-      zeile('⇅ Import / Export …', () => exportPop(el), 'Import: PowerPoint, Word, PDF, Bilder · Export: PNG, PDF, Tafel-Datei'),
       an && T.tafelTeilen && (F.root || F.gemRoot) ? zeile('👥 Tafel teilen …', () => T.tafelTeilen(), 'Eine Kopie dieser Tafel für Kolleginnen und Kollegen in den gemeinsamen Ordner legen') : '',
-      h('h4', { style: { marginTop: '6px' } }, 'Tafel'),
+      h('h4', { style: { marginTop: '6px' } }, 'Beenden'),
       zeile('⏹ Tafel beenden', () => tafelSchliessenUnd(), 'Speichern und schließen'),
       an ? zeile('🔒 Sperren', async () => { const n = T.opts.lehrkraft; if (await F.pinLesen(n).catch(() => null)) sperrbildschirm(n); else toast('Zum Sperren zuerst einen PIN festlegen: 🏠 Startseite › ganz unten „🔑 PIN festlegen“.', 4500); }, 'Tafel abdecken – weiter nur mit PIN') : '',
       an ? zeile('🚪 Abmelden', () => tafelSchliessenUnd(abmelden), 'Tafel speichern und schließen, abmelden') : zeile('👤 Anmelden', async () => { archiv(); anmeldenDialog(); })));

@@ -51,6 +51,9 @@ T.INSTR = {
       ctx.strokeStyle = 'rgba(40,80,120,.35)'; ctx.lineWidth = Math.max(px, 0.7); ctx.beginPath();
       for (let k = 1; k <= 5; k++) { ctx.moveTo(-GR, -k * 20); ctx.lineTo(GR, -k * 20); }
       ctx.moveTo(0, 0); ctx.lineTo(0, -GR); ctx.stroke();
+      ctx.strokeStyle = 'rgba(29,59,87,.8)'; ctx.lineWidth = Math.max(px, 0.75); ctx.beginPath(); /* Millimeterstriche auf der Mittellinie, längere bei 5 mm (dort liegen die Parallelen) */
+      for (const cx of [0, -80, 80]) for (let mm = 1; mm <= 25; mm++) { if (cx && mm > 6 && mm < 10) continue; const y = -mm * 4, l = mm % 10 === 0 ? 9 : mm % 5 === 0 ? 7 : 3.5; ctx.moveTo(cx - l, y); ctx.lineTo(cx + l, y); } /* Mitte und bei 2 cm links/rechts (an der Zahl 2 kurz frei): Parallele an zwei Stellen anlegen */
+      ctx.stroke(); ctx.fillStyle = '#1d3b57'; ctx.font = '600 10px Segoe UI'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (const cm of [1, 2]) ctx.fillText(cm, 12, -cm * 40);
       ctx.strokeStyle = '#1d3b57'; ctx.fillStyle = '#1d3b57'; ctx.lineWidth = Math.max(px, 0.8); ctx.beginPath();
       for (let mm = -80; mm <= 80; mm++) { const x = mm * 4, l = mm % 10 === 0 ? 22 : mm % 5 === 0 ? 14 : 8; ctx.moveTo(x, 0); ctx.lineTo(x, -l); }
       const R1 = 200;

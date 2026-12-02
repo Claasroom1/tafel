@@ -24,19 +24,27 @@ function rahmen() {
   links.append($('bArchiv'), $('titel'), $('ablageInfo'), $('status'));
   const suche = h('button', { class: 'tb', id: 'bSuche', title: 'Suchen: Vorlagen, Erklärungen, Aufgaben, Werkzeuge, Einstellungen (Strg+K)', onclick: () => bd.suche() }, sym('suche'), h('span', { class: 'tbtxt' }, 'Suchen'));
   const pr = $('bPraes'); pr.innerHTML = ''; pr.append(sym('play'), h('span', { class: 'tbtxt' }, 'Präsentieren'));
-  const mehr = h('button', { class: 'tb', id: 'bMehr', title: 'Mehr: Video, Animation, Import und Export, Ansicht, Einstellungen, Hilfe', onclick: e => bd.mehr(e.currentTarget) }, sym('mehr'));
+  const mehr = h('button', { class: 'tb', id: 'bMehr', title: 'Einstellungen: Ansicht, Bedienung, Hilfe', onclick: e => bd.mehr(e.currentTarget) }, sym('mehr'));
   const vid = $('bVideo'); vid.innerHTML = ''; vid.append(sym('kamera'), h('span', { class: 'tbtxt' }, 'Video'));
-  rechts.append($('stiftInfo'), suche, pr, mehr);
+  const teilen = h('button', { class: 'tb', id: 'bTeilen', title: 'Import / Export: Bild, PDF, Tafel-Datei, PowerPoint …', onclick: e => I().exportPop(e.currentTarget) }, sym('ausgabe'), h('span', { class: 'tbtxt' }, 'Import / Export'));
+  /* Video und Aufnahme stehen im Präsentieren-Menü */
+  pr.addEventListener('click', () => setTimeout(() => { const p = $('pop'); if (!p || p.style.display === 'none' || p.querySelector('.vid-wahl') || !/Präsentieren/.test((p.querySelector('h4') || {}).textContent || '')) return;
+    p.append(h('h4', { style: { marginTop: '6px' } }, 'Video'), h('div', { class: 'row vid-wahl' }, h('button', { class: 'big', title: 'Video einbinden, Bildschirm oder Kamera aufnehmen', onclick: () => { T.closePops(); vid.onclick({ currentTarget: pr }); } }, sym('kamera'), 'Video und Aufnahme'))); }, 0));
+  /* Vollbild direkt erreichbar (fehlt dort, wo der Browser kein Vollbild kann – dann ist auch der alte Knopf ausgeblendet) */
+  const voll = h('button', { class: 'tb', id: 'bVoll', title: 'Vollbild ein/aus (F11)', onclick: () => $('bFull').click() }, sym('vollbild'), h('span', { class: 'tbtxt' }, 'Vollbild'));
+  const vollZeigen = () => { voll.style.display = $('bFull').style.display === 'none' ? 'none' : ''; voll.classList.toggle('on', !!document.fullscreenElement); };
+  document.addEventListener('fullscreenchange', vollZeigen); new MutationObserver(vollZeigen).observe($('bFull'), { attributes: true, attributeFilter: ['style'] }); vollZeigen();
+  rechts.append($('stiftInfo'), suche, teilen, pr, voll, mehr);
   lager.append(beschr, vid, $('bSave'), $('bExport'), $('bAnim'), $('bThema'), $('bSettings'), $('bFull'));
   tb.innerHTML = ''; tb.append(links, h('span', { class: 'spacer' }), rechts, lager);
   document.body.append(h('div', { id: 'kontext' }), h('div', { id: 'seitenPille', class: 'tfeld' }), h('div', { id: 'zoomPille', class: 'tfeld' }), h('div', { id: 'film', class: 'tfeld' }));
-  $('nav').append(h('button', { id: 'navFest', onclick: () => bd.festUm() }));
+  $('nav').append(h('button', { id: 'navFest', onclick: e => bd.festUm(e.currentTarget) }));
   for (const id of ['kontext', 'seitenPille', 'zoomPille', 'film']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
   /* auf der Tafel weiterarbeiten schließt das Optionsfeld und macht die Seitenleiste schmal (nochmals aufs Werkzeug tippen öffnet es wieder) */
-  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (S.tool !== 'auswahl' && !kAus) { kAus = true; kSig = ''; bd.kontext(); } }, true);
+  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (sAuf) { sAuf = false; kSig = ''; bd.kontext(); zahlZeigen(); } if (S.tool !== 'auswahl' && !kAus) { kAus = true; kSig = ''; bd.kontext(); } }, true);
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.board) { e.preventDefault(); bd.suche(); } });
 }
-const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome', 'navFolie'];
+const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome'];
 bd.vorLeiste = () => { rahmen(); for (const id of NAV) { const el = $(id); if (el) $('nav').append(el); } for (const id of ['seitenPille', 'zoomPille', 'film']) $(id).innerHTML = ''; };
 let selHaken = false;
 bd.nachLeiste = () => {
@@ -47,31 +55,46 @@ bd.nachLeiste = () => {
   festZeigen(); setzeSym('navAlles', 'alles'); setzeSym('navHome', 'start'); if ($('navFolie')) setzeSym('navFolie', 'folie');
   if (rand()) { const liste = h('div', { id: 'filmListe' }); $('film').append(h('div', { class: 'film-kopf' }, h('button', { id: 'filmAuf', class: 'nav-in', onclick: () => filmGross(!$('film').classList.contains('gross')) }, sym('links')), ...teile.slice(0, 3)), liste, teile[3], h('div', { class: 'film-zoom' }, ...zoom)); filmSig = ''; filmGross($('film').classList.contains('gross')); film(); }
   else { /* Dock: Seiten antippen klappt die große Seitenliste darüber auf */
-    $('seitenPille').append(teile[0], teile[1], teile[2], teile[3], h('button', { id: 'filmAuf', class: 'nav-in', onclick: () => filmGross(!$('film').classList.contains('gross')) }, sym('hoch2')));
-    $('zoomPille').append(...zoom); $('film').append(h('div', { id: 'filmListe' })); filmSig = ''; filmGross(false); }
-  kSig = ''; bd.kontext();
+    /* kleines Seitenfeld: Seitenzahl (öffnet die Seitenleiste), neue Seite, Schloss, Zoom – der Rest liegt in der Seitenleiste */
+    $('tLager').append(teile[0], teile[1], teile[2], h('button', { id: 'filmAuf', class: 'nav-in', title: 'Alle Seiten: löschen, duplizieren, umsortieren', onclick: () => { const g = !$("film").classList.contains("gross"); if (g) bd.seitenLeiste(false); filmGross(g); } }, sym('hoch2')), ...zoom.filter(z => !['navFest', 'zoomInfo', 'navFolie'].includes(z.id)));
+    $('seitenPille').append(h('button', { id: 'seitenAuf', class: 'nav-in', title: 'Seiten: blättern, Hintergrund, alle Seiten, Ansicht', onclick: () => bd.seitenLeiste() }, h('span', { class: 'sa-zahl' }), sym('hoch2')), h('button', { id: 'hgAuf', class: 'nav-in', title: 'Hintergrund und Seiten (kariert, liniert, Farbe …)', 'aria-label': 'Hintergrund', onclick: () => { bd.seitenLeiste(false); I().seitenPop(); } }, sym('palette')), teile[3], $('navFolie') || '', $('navFest'), $('zoomInfo'));
+    $('film').append(h('div', { id: 'filmListe' })); filmSig = ''; filmGross(false); zahlZeigen(); }
+  heftReiter(); kSig = ''; bd.kontext();
 };
+let heftBeob = null;
+function heftReiter() {
+  const r = $('nreiter'); if (!r || !T.hausaufgabenheft) return;
+  const setze = () => { if (r.querySelector('.nr.heft') || !r.children.length) return; const t = T.SCHUELER ? 'Hausaufgaben' : 'Aufgaben';
+    r.insertBefore(h('button', { class: 'nr heft', title: T.SCHUELER ? 'Hausaufgabenheft und Notizen' : 'Aufgaben und Notizen (Hausaufgaben, To-dos)', onclick: () => T.hausaufgabenheft() }, h('span', {}, t)), r.querySelector('.nr.stoer') || r.querySelector('.nr.plus')); };
+  if (!heftBeob) { heftBeob = new MutationObserver(setze); heftBeob.observe(r, { childList: true }); } setze();
+}
 const setzeSym = (id, n) => { const b = $(id); if (b && b.dataset.sy !== n) { b.dataset.sy = n; b.innerHTML = ''; b.append(sym(n)); } };
-/* ---------- Ansicht feststellen: Zoomen und Verschieben der Tafel sperren (gilt für alle Seiten dieser Tafel, wird mit ihr gespeichert) ---------- */
+/* ---------- Ansicht feststellen (gilt für alle Seiten dieser Tafel, wird mit ihr gespeichert): nur Zoomen sperren ('zoom') oder Zoomen und Verschieben (true) ---------- */
 let festToast = 0, festPuls = 0;
-const istFest = () => !!(S.board && S.board.ansichtFest);
-/* laut: ausdrücklich angetippt (Anfang, Alles zeigen …) – sonst nur kurz das Schloss hervorheben */
-T.ansichtFest = laut => {
-  if (!istFest()) return false; const b = $('navFest'), t = performance.now();
+const festArt = () => (S.board && S.board.ansichtFest) || false, istFest = () => !!festArt();
+/* art: 'zoom' (Vergrößern), 'pan' (Verschieben) oder leer (beides, z. B. Alles zeigen, Zum Anfang). laut: ausdrücklich angetippt – sonst nur kurz das Schloss hervorheben. still: nur fragen */
+T.ansichtFest = (laut, art, still) => {
+  const m = festArt(); if (!m || (m === 'zoom' && art === 'pan')) return false; if (still) return true; const b = $('navFest'), t = performance.now();
   if (b && t - festPuls > 600) { festPuls = t; b.classList.remove('puls'); void b.offsetWidth; b.classList.add('puls'); }
-  if (laut && t - festToast > 2500) { festToast = t; I().toast('Die Ansicht ist festgestellt. Zum Lösen das Schloss antippen.', 2400); }
+  if (laut && t - festToast > 2500) { festToast = t; I().toast(m === 'zoom' ? 'Zoomen ist gesperrt. Zum Lösen das Schloss antippen.' : 'Die Ansicht ist festgestellt. Zum Lösen das Schloss antippen.', 2400); }
   return true;
 };
 function festZeigen() {
-  const b = $('navFest'); if (!b) return; const an = istFest(), key = an + '|' + rand(); if (b.dataset.k === key) return; b.dataset.k = key;
-  b.innerHTML = ''; b.append(sym(an ? 'schloss' : 'offen'), h('span', { class: 'fest-text' }, an ? 'Festgestellt' : 'Feststellen')); b.classList.toggle('on', an); b.setAttribute('aria-pressed', an);
-  b.title = an ? 'Ansicht ist festgestellt – antippen löst Zoomen und Verschieben' : 'Ansicht feststellen: Zoomen und Verschieben der Tafel sperren';
+  const b = $('navFest'); if (!b) return; const m = festArt(), an = !!m, key = m + '|' + rand(); if (b.dataset.k === key) return; b.dataset.k = key;
+  b.innerHTML = ''; b.append(sym(an ? 'schloss' : 'offen'), h('span', { class: 'fest-text' }, m === 'zoom' ? 'Zoom gesperrt' : an ? 'Festgestellt' : 'Feststellen')); b.classList.toggle('on', an); b.classList.toggle('halb', m === 'zoom'); b.setAttribute('aria-pressed', an);
+  b.title = m === 'zoom' ? 'Zoomen ist gesperrt, Verschieben geht – antippen zum Ändern' : an ? 'Zoomen und Verschieben sind gesperrt – antippen zum Ändern' : 'Ansicht sperren: nur Zoomen oder Zoomen und Verschieben';
   for (const id of ['navAlles', 'navHome', 'zoomInfo']) if ($(id)) $(id).classList.toggle('gesperrt', an);
 }
-bd.festUm = () => {
-  if (!S.board) return; if (istFest()) delete S.board.ansichtFest; else S.board.ansichtFest = true;
+bd.festSetzen = m => {
+  if (!S.board || festArt() === m) return; if (m) S.board.ansichtFest = m; else delete S.board.ansichtFest;
   S.dirty = true; if (T.onChange) T.onChange(); festZeigen(); kSig = ''; bd.kontext();
-  I().toast(istFest() ? 'Ansicht festgestellt: Zoomen und Verschieben sind gesperrt.' : 'Ansicht gelöst: Zoomen und Verschieben gehen wieder.', 2200);
+  I().toast(m === 'zoom' ? 'Zoomen gesperrt – Verschieben geht weiter.' : m ? 'Ansicht festgestellt: Zoomen und Verschieben sind gesperrt.' : 'Ansicht gelöst: Zoomen und Verschieben gehen wieder.', 2200);
+};
+/* Schloss antippen: drei Möglichkeiten */
+bd.festUm = el => {
+  if (!S.board) return; if (!el) { bd.festSetzen(istFest() ? false : 'zoom'); return; }
+  const m = festArt(), w = (v, s, t, u) => h('button', { class: 'big fest-wahl' + (m === v ? ' on' : ''), onclick: () => { T.closePops(); bd.festSetzen(v); } }, sym(s), h('span', {}, h('b', {}, t), h('small', {}, u)));
+  I().openPop(el, h('h4', {}, 'Ansicht dieser Tafel'), h('div', { class: 'fest-liste' }, w(false, 'offen', 'Frei', 'Zoomen und Verschieben'), w('zoom', 'schloss', 'Nur Zoom sperren', 'Verschieben geht weiter'), w(true, 'schloss', 'Alles sperren', 'kein Zoomen, kein Verschieben')));
 };
 bd.seiteHinweis = () => '<span class="sy">' + T.symSvg('palette') + '</span>';
 /* Seitenvorschau am Rand – nur in Schreibpausen und nur, wenn sich etwas geändert hat */
@@ -106,7 +129,7 @@ function filmGross(an) {
   if (b) { b.title = an ? 'Seitenleiste schmal' : 'Seitenleiste groß: Seiten löschen, duplizieren, umsortieren'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', an); }
   if (an && !war) setTimeout(() => { const on = document.querySelector('#filmListe .on'), l = $('filmListe'); if (on && l) l.scrollTop = Math.max(0, on.offsetTop - 40); }, 30);
 }
-bd.hinweis = () => { if (!gebaut || !S.board) return; festZeigen(); if (rand() || $('film').classList.contains('gross')) T.wennRuhig('film', film, 500); };
+bd.hinweis = () => { if (!gebaut || !S.board) return; festZeigen(); zahlZeigen(); heftReiter(); if (rand() || $('film').classList.contains('gross')) T.wennRuhig('film', film, 500); };
 let lage = '';
 bd.lageNeu = () => { rahmen(); const l = T.opts.leisteSeite || (T.opts.leisteOben ? 'oben' : 'unten'); if (lage && l !== lage && $('t_stift')) I().buildToolbar(); lage = l; };
 /* Umschalter A (Dock) / B (Randleiste) */
@@ -126,11 +149,9 @@ bd.mehr = el => {
   const thema = T.opts.thema || 'auto';
   const tq = (v, t) => h('button', { class: 'chip' + (thema === v ? ' on' : ''), onclick: () => { T.setThema(v); bd.mehr(el); bd.mehr(el); } }, t);
   I().openPop(el, h("div", { class: "mehr-liste" }, h("div", { class: "mehr-zwei" },
-    z('kamera', 'Video und Aufnahme', () => $('bVideo').onclick({ currentTarget: el })), z('zauber', 'Animation', () => $('bAnim').click(), 'Effekte und Reihenfolge der Seite'),
-    z('tausch', 'Import und Export', () => I().exportPop(el)), z('sichern', 'Speichern als …', () => $('bSave').onclick({ currentTarget: el })),
+    z("regler", "Alle Einstellungen", () => I().settingsDialog()), T.hilfe ? z("hilfe", "Hilfe und Lernvideos", () => T.hilfe()) : "",
     z('stern', T.opts.palette ? 'Favoritenleiste ausblenden' : 'Favoritenleiste zeigen', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette)),
-    $("bFull").style.display === "none" ? "" : z("vollbild", "Vollbild", () => $("bFull").click()), T.hausaufgabenheft ? z("buch", "Aufgaben und Notizen", () => T.hausaufgabenheft()) : "", z("wechsel", "Bedienseite wechseln", () => $("navSeite").click(), "Pult links, Mitte oder rechts"),
-    z("regler", "Einstellungen", () => I().settingsDialog()), T.hilfe ? z("hilfe", "Hilfe und Lernvideos", () => T.hilfe()) : ""),
+    z("wechsel", "Bedienseite wechseln", () => $("navSeite").click(), "Pult links, Mitte oder rechts")),
     h('h4', {}, 'Ansicht'), h('div', { class: 'row' }, tq('hell', 'Hell'), tq('dunkel', 'Dunkel'), tq('auto', 'Automatisch')),
     h('h4', {}, 'Bedienung'), bd.bedienWahl(() => T.closePops())));
 };
@@ -138,19 +159,29 @@ bd.mehr = el => {
 /* Vorhang bedeckt die ganze Tafel; die Randleiste bleibt frei */
 bd.vorhangFlaeche = () => { const l = T.opts.leisteSeite === 'links' ? $('toolbar').offsetWidth : 0, r = T.opts.leisteSeite === 'rechts' ? $('toolbar').offsetWidth : 0, ox = Math.max(l, T.ox); return [ox, 0, innerWidth - ox - r, innerHeight]; };
 /* ---------- Optionsleiste: zeigt nur, was zum gewählten Werkzeug gehört ---------- */
-let kSig = '', kAus = false;
-bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; kSig = ''; bd.kontext(); };
+let kSig = '', kAus = false, sAuf = false;
+bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; sAuf = false; kSig = ''; bd.kontext(); };
+/* Dock: Seitenzahl im kleinen Seitenfeld öffnet die Seitenleiste (Blättern, Hintergrund, Seitenliste, Ansicht) an Stelle der Optionsleiste */
+const SEITEN_EL = ['t_prev', 'seiteBtn', 't_next', 'filmAuf', 'navAlles', 'navHome', 'navFolie'];
+bd.seitenLeiste = an => { sAuf = an == null ? !sAuf : !!an; if (sAuf) filmGross(false); kSig = ''; bd.kontext(); zahlZeigen(); };
+function zahlZeigen() { const b = $('seitenAuf'); if (!b || !S.board) return; const z = (S.page + 1) + ' / ' + S.board.pages.length, s = b.querySelector('.sa-zahl'); if (s.textContent !== z) s.textContent = z; b.classList.toggle('on', sAuf); b.setAttribute('aria-expanded', sAuf); }
 bd.kontext = () => {
   const k = $('kontext'); if (!k || !T.int) return;
   const X = I(), t = S.tool, selN = S.sel ? [...S.sel.ids].join() : '', fk = X.curKind() === 'marker' ? 'marker' : 'stift', gk = X.curKind();
-  const zu = !S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t);
-  const sig = zu ? 'zu' : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, istFest(), document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() : ''].join('|');
+  const seiten = sAuf && !rand() && !!S.board && !document.querySelector('#schnellLeiste');
+  const zu = !seiten && (!S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t));
+  const sig = zu ? 'zu' : seiten ? 'seiten|' + festArt() : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, festArt(), document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() + T.page().items.filter(i => S.sel.ids.has(i.id)).map(i => i.grp || '-').join() : ''].join('|');
   if (sig === kSig) return; kSig = sig;
-  k.classList.toggle('auf', !zu); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
+  for (const id of SEITEN_EL) { const e = $(id); if (e && k.contains(e)) $('tLager').append(e); }
+  k.classList.toggle('auf', !zu); k.classList.toggle('seitenleiste', seiten); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
   const alt = { f: $('farben'), g: $('groessen') };
   for (const e of [alt.f, alt.g]) if (e) $('tLager').append(e);
   k.innerHTML = '';
   const tr = () => h('i', { class: 'tr' }), kn = (txt, on, fn, title, s) => h('button', { class: 'ko' + (on ? ' on' : ''), title: title || '', onclick: fn }, s ? sym(s) : '', txt ? h('span', {}, txt) : '');
+  if (seiten) { const el = id => $(id) || '', mit = (id, txt) => { const e = $(id); if (e && txt && !e.querySelector('.sl-t')) e.append(h('span', { class: 'sl-t' }, txt)); return e || ''; };
+    k.append(h('div', { class: 'ko-gr' }, el('t_prev'), el('seiteBtn'), el('t_next')), tr(), h('div', { class: 'ko-gr' }, mit('filmAuf', 'Alle Seiten')), tr(),
+      h('div', { class: 'ko-gr' }, mit('navAlles', 'Alles zeigen'), mit('navHome', 'Anfang')));
+    return; }
   const neu = () => { kSig = ''; X.updateToolbar(); bd.kontext(); };
   const setzeArt = a => () => { S.stiftArt = a; T.opts.stiftArt = a; T.saveOpts(); X.setTool('stift'); neu(); };
   const farben = () => { const f = alt.f; f.innerHTML = ''; f.append(...X.leisteFarben(fk).map(c => h('button', { class: 'sw' + (S.farbe[fk] === c ? ' on sw-aktuell' : '') + (X.sehrDunkel(c) ? ' dunkel' : ''), style: { background: c }, title: 'Farbe', 'aria-label': 'Farbe ' + c, onclick: () => { S.farbe[fk] = c; if (S.tool !== fk && S.tool !== 'text') X.setTool(fk); neu(); T.renderOver(); } })),
@@ -172,15 +203,28 @@ bd.kontext = () => {
       h('div', { class: 'ko-gr' }, kn('Nur Handschrift', false, () => X.wischeSeite(it => it.t !== 's', 'Handschrift gewischt – Bausteine bleiben stehen.'), 'Alle Handschrift dieser Seite wegwischen'),
       kn('Nur Bausteine', false, () => X.wischeSeite(it => it.t === 's', 'Bausteine und Bilder entfernt – Handschrift bleibt.'), 'Bausteine und Bilder entfernen'), kn('Seite leeren', false, () => X.seiteLeeren(), 'Alles auf dieser Seite löschen – mit „Zurück“ wiederherstellbar', 'besen')));
   } else if (t === 'text') k.append(h('span', { class: 'ko-text' }, 'Auf die Tafel tippen und schreiben'), tr(), farben());
-  else if (t === 'hand') k.append(h('span', { class: 'ko-text' }, istFest() ? 'Ansicht ist festgestellt' : 'Tafel ziehen'), kn(istFest() ? 'Ansicht lösen' : 'Ansicht feststellen', istFest(), () => bd.festUm(), 'Zoomen und Verschieben sperren', istFest() ? 'schloss' : 'offen'), kn('Alles zeigen', false, () => T.allesZeigen(), '', 'alles'), kn('Zum Anfang', false, () => T.resetView(), '', 'start'));
+  else if (t === 'hand') k.append(h('span', { class: 'ko-text' }, festArt() === 'zoom' ? 'Zoom gesperrt – Tafel ziehen' : istFest() ? 'Ansicht ist festgestellt' : 'Tafel ziehen'), kn(istFest() ? 'Ansicht lösen' : 'Ansicht sperren', istFest(), e => bd.festUm(e.currentTarget), 'Nur Zoomen oder Zoomen und Verschieben sperren', istFest() ? 'schloss' : 'offen'), kn('Alles zeigen', false, () => T.allesZeigen(), '', 'alles'), kn('Zum Anfang', false, () => T.resetView(), '', 'start'));
   else if (t === 'auswahl') {
     if (selN) { const fest = T.page().items.filter(i => S.sel.ids.has(i.id)).every(i => i.fest);
       if (fest) k.append(kn('Lösen', false, () => { X.setzeFest(false); neu(); }, 'Wieder verschiebbar machen', 'offen'));
-      else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
+      else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), ...gruppenKnoepfe(kn), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
     if (X.hatAblage()) k.append(kn('Einfügen', false, () => X.einfuegenAblage(), 'Kopiertes einfügen (Strg+V)', 'kopie'));
   }
 };
 
+/* Gruppieren: mehrere markierte Striche, Formen … fest zusammenfassen (wird dann immer zusammen gegriffen) bzw. wieder lösen */
+function gruppenKnoepfe(kn) {
+  const it = S.sel ? T.page().items.filter(i => S.sel.ids.has(i.id)) : [], eineGruppe = it.length > 1 && it[0].grp && it.every(i => i.grp === it[0].grp), r = [];
+  if (it.length > 1 && !eineGruppe) r.push(kn('Gruppieren', false, () => bd.gruppieren(true), 'Die markierten Teile fest zusammenfassen – sie werden dann immer zusammen gegriffen', 'kette'));
+  if (it.some(i => i.grp)) r.push(kn('Gruppe lösen', false, () => bd.gruppieren(false), 'Gruppe wieder auflösen – Teile einzeln greifen', 'knoten'));
+  return r;
+}
+bd.gruppieren = an => {
+  if (!S.sel) return; const g = T.uid(); T.snap();
+  T.page().items = T.page().items.map(i => !S.sel.ids.has(i.id) ? i : an ? { ...i, grp: g } : i.grp ? (({ grp, ...rest }) => rest)(i) : i);
+  T.render(); T.selMenueNeu && T.selMenueNeu(); T.renderOver(); T.changed && T.changed(); kSig = ''; bd.kontext();
+  I().toast(an ? 'Gruppiert – wird jetzt immer zusammen gegriffen.' : 'Gruppe gelöst – Teile lassen sich wieder einzeln greifen.', 2000);
+};
 /* Durchscheinen: Auswahl halb durchsichtig bzw. wieder deckend (feiner einstellbar unter Alle Einstellungen) */
 bd.durchAn = () => { const it = S.sel ? T.page().items.filter(i => S.sel.ids.has(i.id)) : []; return it.length > 0 && it.every(i => i.alpha != null && i.alpha < 1); };
 bd.durchUm = () => {
@@ -192,11 +236,12 @@ bd.durchUm = () => {
 bd.schnellLage = (el, knopf) => {
   el.classList.toggle('waagerecht', !rand()); $('kontext').classList.remove('auf'); kSig = '';
   if (rand()) return false;
-  const r = $('toolbar').getBoundingClientRect(), oben = T.opts.leisteOben; el.style.transform = 'translateX(-50%)'; el.style.left = '50%';
-  if (oben) { el.style.bottom = 'auto'; el.style.top = (r.bottom + 8) + 'px'; el.style.maxHeight = (innerHeight - r.bottom - 20) + 'px'; } else { el.style.top = 'auto'; el.style.bottom = (innerHeight - r.top + 8) + 'px'; el.style.maxHeight = (r.top - 70) + 'px'; }
+  const r = $('toolbar').getBoundingClientRect(), oben = T.opts.leisteOben; let unten = r.top; if (!oben && !document.body.matches(".seite-links, .seite-rechts")) for (const id of ["seitenPille", "zoomPille"]) { const p = $(id) && $(id).getBoundingClientRect(); if (p && p.height && p.top < r.top) unten = Math.min(unten, p.top); } /* Tablet: über den festen Seiten- und Ansichtsfeldern */ el.style.transform = 'translateX(-50%)'; el.style.left = '50%';
+  if (oben) { el.style.bottom = 'auto'; el.style.top = (r.bottom + 8) + 'px'; el.style.maxHeight = (innerHeight - r.bottom - 20) + 'px'; } else { el.style.top = 'auto'; el.style.bottom = (innerHeight - unten + 8) + "px"; el.style.maxHeight = (unten - 70) + 'px'; }
   return true;
 };
-bd.schnellFavs = (art, f) => f.length || art !== 'classroom' ? f : ['Timer / Stoppuhr', 'Phasentimer', 'Namen ziehen', 'Gruppen bilden', 'Ampel', 'Sitzplan', 'Klassenliste'].map(n => 'classroom:' + n);
+const crWeg = n => !!T.SCHUELER && /^(Klassenliste|Sitzplan|Phasentimer|Arbeitssymbole|Ampel|Lautstärke|Ruhe)/.test(String(n).replace(/\u00ad/g, '')); /* Schüler-Version */
+bd.schnellFavs = (art, f) => art !== 'classroom' ? f : f.length ? f.filter(i => !crWeg(i.slice(10))) : T.SCHUELER ? ['Timer / Stoppuhr', 'Uhr & Datum', 'Namen ziehen', 'Gruppen bilden', 'Würfel', 'Glücksrad'].map(n => 'classroom:' + n) : ['Timer / Stoppuhr', 'Phasentimer', 'Namen ziehen', 'Gruppen bilden', 'Ampel', 'Sitzplan', 'Klassenliste'].map(n => 'classroom:' + n);
 bd.dockSchwebt = () => true;
 
 /* ---------- Einfügen: Gruppen, Teile, Favoriten, Zuletzt, Suche ---------- */
@@ -209,6 +254,7 @@ let gruppe = 'mathe', teil = '', letzteKat = null;
 const ohneEmoji = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
 const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen');
 const gruppenListe = () => { const bek = new Set(GRUPPEN.flatMap(g => g[3])), rest = I().EINF_KAT.map(k => k[0]).filter(k => !bek.has(k)); return rest.length ? [...GRUPPEN, ['weiter', 'Weitere', 'mehr', rest]] : GRUPPEN; };
+const katFavName = k => { const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
 const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
 const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: '', loading: 'lazy' });
 /* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
@@ -241,7 +287,7 @@ bd.kacheln = kacheln;
 function finde(id) {
   const X = I();
   if (id.startsWith('aufgaben:')) { const k = id.slice(9), A = (T.AUFGABEN || {})[k]; return A ? { id, name: A.name, art: 'Aufgaben', run: () => aufgabeOeffnen(k, X.KAT_FACH(A.kat || '')) } : null; }
-  if (id.startsWith('classroom:') || id.startsWith('werkzeuge:')) { const a = id.split(':')[0], x = X.leistenKacheln(a).find(y => y.id === id); return x ? { ...x, art: a === 'classroom' ? 'Klasse' : 'Messen', run: () => x.el.click() } : null; }
+  if (id.startsWith('classroom:') || id.startsWith('werkzeuge:')) { const a = id.split(':')[0], x = X.leistenKacheln(a).find(y => y.id === id && !crWeg(y.name)); return x ? { ...x, art: a === 'classroom' ? 'Klasse' : 'Messen', run: () => x.el.click() } : null; }
   const so = (T.FAV_SONDER || []).find(s => id.startsWith(s.prefix));
   if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
   const kat = id.split(':')[1]; if (!kat || !X.EINF_KAT.some(k => k[0] === kat)) return null;
@@ -265,7 +311,7 @@ function favOrt(id) { // [Gruppe, Art]
 }
 function favoriten() {
   const X = I(), alle = [...X.leistenFavs('einfuegen'), ...X.leistenFavs('aufgaben')], nach = new Map();
-  for (const id of alle) { const el = id.startsWith('kat:') ? h('button', { class: 'big', onclick: () => zeigeKat(id.slice(4)) }, katName(id.slice(4)) === 'Vorlagen' ? 'Alle Vorlagen' : katName(id.slice(4))) : listenKachel(id); if (!el) continue; // gibt es nicht mehr
+  for (const id of alle) { const el = id.startsWith('kat:') ? h('button', { class: 'big', onclick: () => zeigeKat(id.slice(4)) }, katFavName(id.slice(4))) : listenKachel(id); if (!el) continue; // gibt es nicht mehr
     const [g, a] = favOrt(id); if (!nach.has(g)) nach.set(g, new Map()); const m = nach.get(g); if (!m.has(a)) m.set(a, []); m.get(a).push(el); }
   if (!nach.size) return [h('p', { class: 'hint' }, 'Noch keine Favoriten. Den Stern an einer Kachel antippen, dann steht sie hier – nach Fächern geordnet.')];
   const gr = gruppenListe().filter(g => nach.has(g[0])), zahl = g => [...nach.get(g).values()].reduce((s, l) => s + l.length, 0); if (favTeil && !nach.has(favTeil)) favTeil = '';
@@ -300,14 +346,14 @@ function baueIndex() {
   for (const r of T.RECHENWEGE || []) dazu('Erklärungen', r.name, r.gruppe + ' erklärung rechenweg mathe schritt', { id: 'einfuegen:rw:' + r.id });
   for (const x of T.RECHENWEGE_EXTRA || []) if (x.da()) dazu('Erklärungen', x.name, x.gruppe + ' erklärung mathe teiler vielfache ggt kgv', { id: 'einfuegen:rw:' + x.id });
   const kt = Object.fromEntries(T.AUFGABEN_KAT || []); for (const [k, A] of Object.entries(T.AUFGABEN || {})) dazu('Aufgaben', A.name, 'aufgaben üben ' + (kt[A.kat] || '') + ' klasse jahrgang ' + A.jg.join(' '), { id: 'aufgaben:' + k });
-  for (const x of X.leistenKacheln('classroom')) dazu('Klasse', x.name, 'classroom', { id: x.id });
+  for (const x of X.leistenKacheln('classroom')) if (!crWeg(x.name)) dazu('Klasse', x.name, 'classroom', { id: x.id });
   for (const x of X.leistenKacheln('werkzeuge')) dazu('Messen und Rechnen', x.name, 'werkzeuge', { id: x.id });
   for (const b of h('div', {}, ...X.hervorInhalt(() => {}, true, () => {})).querySelectorAll('button')) dazu('Zeigen', ohneEmoji(b.querySelector('b').textContent), 'hervorheben ' + b.textContent, { run: () => b.click() });
   const F = (name, worte, fn) => dazu('Funktionen', name, worte, { run: fn });
   F('Neue Seite', 'seite hinzufügen', X.neueSeite); F('Hintergrund und Seiten', 'kariert liniert punkte noten schwarz grün inhaltsverzeichnis', X.seitenPop); F('Präsentieren', 'vollbild folien', () => $('bPraes').click()); F('Animation', 'effekt reihenfolge', () => $('bAnim').click());
-  F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bMehr') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bMehr'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
+  F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bPraes') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bTeilen'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
   F('Einstellungen', 'stift finger board leiste pin ordner', () => X.settingsDialog()); F('Vollbild', 'ganzer bildschirm', () => $('bFull').click()); F('Dunkel oder hell', 'ansicht thema nacht', () => $('bThema').click()); F('Dock oder Randleiste wechseln', 'bedienung ansicht umschalten', () => bd.setBedienung(rand() ? 'dock' : 'rand')); F('Favoritenleiste', 'stifte', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette));
-  F('Ansicht feststellen oder lösen', 'zoom zoomen verschieben sperren fixieren festhalten schloss', () => bd.festUm()); F('Seite leeren', 'wischen alles löschen', X.seiteLeeren); F('Meine Aufgaben', 'eigene aufgaben sammlung', () => { X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); }); if (T.hilfe) F('Hilfe und Lernvideos', 'anleitung', () => T.hilfe()); if (T.sicherungDialog) F('Sicherung', 'backup wiederherstellen', () => T.sicherungDialog()); if (T.hausaufgabenheft) F('Aufgaben und Notizen', 'heft', () => T.hausaufgabenheft());
+  F('Ansicht sperren oder lösen', 'zoom zoomen verschieben sperren fixieren festhalten schloss feststellen', () => setTimeout(() => bd.festUm($('navFest')), 80)); F('Seite leeren', 'wischen alles löschen', X.seiteLeeren); F('Meine Aufgaben', 'eigene aufgaben sammlung', () => { X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); }); if (T.hilfe) F('Hilfe und Lernvideos', 'anleitung', () => T.hilfe()); if (T.sicherungDialog) F('Sicherung', 'backup wiederherstellen', () => T.sicherungDialog()); if (T.hausaufgabenheft) F('Aufgaben und Notizen', 'heft', () => T.hausaufgabenheft());
   if (T.taschenrechner) F('Taschenrechner', 'rechner', () => T.taschenrechner());
   return index;
 }
@@ -330,14 +376,15 @@ bd.einfuegen = () => {
   if (X.einfKat !== letzteKat) { letzteKat = X.einfKat; const g = gruppenListe().find(x => x[3].includes(X.einfKat)); if (g && bdErst) { gruppe = g[0]; teil = X.einfKat; } bdErst = true; }
   let g = gruppenListe().find(x => x[0] === gruppe) || gruppenListe()[3];
   const teile = g[3].filter(vorhanden); if (teil && !teile.includes(teil)) teil = '';
-  const links = h('div', { class: 'ein-links' }, h('div', { class: 'kats gruppen' }, ...gruppenListe().filter(x => !x[3].length || x[3].some(vorhanden)).map(x => h('button', { class: 'kat' + (x[0] === g[0] && !X.einfSuche ? ' on' : ''), onclick: () => { gruppe = x[0]; teil = ''; X.einfSuche = ''; X.zeigeDock('einfuegen'); } }, sym(x[2]), h('span', {}, x[1])))));
+  const links = h('div', { class: 'ein-links' }, h('div', { class: 'kats gruppen' }, ...gruppenListe().filter(x => !x[3].length || x[3].some(vorhanden)).map(x => { const b = h('button', { class: 'kat' + (x[0] === g[0] && !X.einfSuche ? ' on' : ''), onclick: () => { gruppe = x[0]; teil = ''; X.einfSuche = ''; X.zeigeDock('einfuegen'); } }, sym(x[2]), h('span', {}, x[1]));
+    const haupt = x[3].find(k => k[0] !== '+' && vorhanden(k)); if (haupt && x[0] !== 'mein') T.favStern('kat:' + haupt, b); /* ☆ ganze Kategorie (wie bisher: Mathe, Sprachen …) in die Favoriten */ return b; })));
   const ergebnis = h('div', { class: 'einf-treffer', style: { display: 'none' } }), normal = h('div', { class: 'einf-normal' });
   const suchen = q => { const an = !!q.trim(); normal.style.display = an ? 'none' : ''; ergebnis.style.display = an ? '' : 'none'; if (an) treffer(q, ergebnis); };
   const feld = h('input', { type: 'search', class: 'feld einf-suche', placeholder: 'In allen Inhalten und Funktionen suchen', value: X.einfSuche, oninput: e => { X.einfSuche = e.target.value; clearTimeout(sucheT); sucheT = setTimeout(() => suchen(X.einfSuche), 120); }, onkeydown: e => { if (e.key === 'Escape') { e.target.value = X.einfSuche = ''; suchen(''); } } });
   const kopf = h('div', { class: 'ein-kopf' }, h('label', { class: 'ein-suchfeld' }, sym('suche'), feld), h('button', { class: 'ko' + (T.opts.einfOffen ? ' on' : ''), title: 'Nach dem Einfügen geöffnet lassen', onclick: e => { T.opts.einfOffen = !T.opts.einfOffen; T.saveOpts(); e.currentTarget.classList.toggle('on', T.opts.einfOffen); } }, sym('pin'), h('span', {}, 'Offen lassen')));
   if (g[0] === 'fav') normal.append(...favoriten().filter(Boolean)); else if (g[0] === 'zuletzt') normal.append(...zuletzt());
   else {
-    if (teile.length > 1) normal.append(h('div', { class: 'ein-teile' }, ...[['', 'Alles'], ...teile.map(t => [t, katName(t)])].map(([id, n]) => h('button', { class: 'chip' + (teil === id ? ' on' : ''), onclick: () => { teil = id; if (id && id[0] !== '+') { X.einfKat = id; letzteKat = id; } X.zeigeDock('einfuegen'); if (id === 'Arbeitsblaetter' && T.arbeitsblaetterFenster) T.arbeitsblaetterFenster(); } }, n))));
+    if (teile.length > 1) normal.append(h('div', { class: 'ein-teile' }, ...[['', 'Alles'], ...teile.map(t => [t, katName(t)])].map(([id, n]) => { const c = h('button', { class: 'chip' + (teil === id ? ' on' : ''), onclick: () => { teil = id; if (id && id[0] !== '+') { X.einfKat = id; letzteKat = id; } X.zeigeDock('einfuegen'); if (id === 'Arbeitsblaetter' && T.arbeitsblaetterFenster) T.arbeitsblaetterFenster(); } }, n); if (id && id[0] !== '+' && id !== teile.find(k => k[0] !== '+')) T.favStern('kat:' + id, c); return c; })));
     const zeig = teil ? [teil] : teile, abs = zeig.map(id => { const s = h('section', { 'data-kat': id }); if (!teil && zeig.length > 1) s.append(h('h3', {}, katName(id))); normal.append(s); return s; });
     const fuelle = i => { if (i >= zeig.length || (i && !normal.isConnected)) return; try { abs[i].append(...teilInhalt(zeig[i])); } catch (e) { console.warn(e); } if (i) sterne(abs[i]); setTimeout(() => fuelle(i + 1), 30); };
     fuelle(0);

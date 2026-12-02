@@ -58,7 +58,7 @@ body.leisteOben #seitenPille, body.leisteOben #zoomPille { bottom: 14px; }
 #seiteBtn.on { background: var(--acc-soft) !important; } #navFolie.on { background: var(--acc-soft) !important; color: var(--acc-ink) !important; }
 body:not(.hatTafel) :is(#seitenPille, #zoomPille) { }
 /* iPad quer und schmaler: Seiten wandern nach oben in die Mitte, damit unten Platz bleibt */
-@media (max-width: 1640px) { :root[data-bedien="dock"] #seitenPille { bottom: 92px; } :root[data-bedien="dock"] #zoomPille { bottom: 92px; } :root[data-bedien="dock"] body:has(#kontext.auf) #seitenPille, :root[data-bedien="dock"] body:has(#schnellLeiste) #seitenPille { bottom: 172px; } :root[data-bedien="dock"] body:has(#kontext.auf) #zoomPille, :root[data-bedien="dock"] body:has(#schnellLeiste) #zoomPille { bottom: 172px; }
+@media (max-width: 1640px) { :root[data-bedien="dock"] #seitenPille { bottom: 92px; } :root[data-bedien="dock"] #zoomPille { bottom: 92px; } /* schmaler Bildschirm (Tablet): Seiten- und Ansichtsfeld stehen fest über dem Dock, die Optionsleiste öffnet darüber – nichts springt */ :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext { bottom: 162px; } :root[data-bedien="dock"][data-gross] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext { bottom: 274px; }
   :root[data-bedien="dock"] body.leisteOben :is(#seitenPille, #zoomPille) { bottom: 14px !important; } }
 @media (max-width: 1300px) { :root[data-bedien="dock"] #toolbar .tool { width: 62px; height: 60px; } :root[data-bedien="dock"] #toolbar #t_einfuegen { width: 78px; } }
 @media (max-width: 1020px) { :root[data-bedien="dock"] #toolbar .tool { width: 52px; } :root[data-bedien="dock"] #toolbar .tool > span { display: none !important; } :root[data-bedien="dock"] #toolbar #t_einfuegen { width: 62px; } }
@@ -246,3 +246,70 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 @media (min-width: 821px) { :root[data-bedien] #dock .zw-links { overflow-x: hidden; } :root[data-bedien] #dock .zw-links > * { max-width: 100%; min-width: 0; } }
 /* Seitenknopf: nur Zahl und Palette */
 :root[data-bedien="dock"] #seiteBtn { flex-direction: row !important; gap: 9px !important; min-width: 84px !important; } :root[data-bedien] #seitenPille #seiteBtn .seite-titel .sy svg { width: 24px; height: 24px; } #film.gross #seiteBtn { flex-direction: row !important; gap: 8px !important; } #film.gross #seiteBtn .seite-titel .sy svg { width: 23px; height: 23px; }
+/* Dock: kleines Seitenfeld (Seitenzahl, neue Seite, Schloss, Zoom); Blättern, Hintergrund, alle Seiten und Ansicht stehen in der Seitenleiste */
+#zoomPille:empty { display: none !important; }
+#seitenPille #seitenAuf { gap: 6px; padding: 0 10px 0 14px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+#seitenPille #seitenAuf svg { width: 18px; height: 18px; opacity: .7; transition: transform .2s; } #seitenPille #seitenAuf.on { background: var(--acc-soft); } #seitenPille #seitenAuf.on svg { transform: rotate(180deg); }
+#seitenPille #zoomInfo { min-width: 64px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; } #seitenPille .fest-text { display: none; } #seitenPille #navFest.on { background: var(--acc); color: var(--acc-ct); }
+#seitenPille #t_neu > span, #seitenPille #t_neu .lbl { display: none; }
+#kontext.seitenleiste :is(.nav-in, .tool) { min-width: 50px; height: 50px; border: 0; background: transparent; color: inherit; border-radius: var(--r2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+#kontext.seitenleiste :is(.nav-in, .tool):hover { background: var(--surface2); } #kontext.seitenleiste .tool:disabled { opacity: .3; } #kontext.seitenleiste :is(#t_prev, #t_next) > span { display: none; }
+#kontext.seitenleiste svg { width: 24px; height: 24px; } #kontext.seitenleiste #seiteBtn { font-weight: 700; } #kontext.seitenleiste .nav-in.gesperrt { opacity: .4; }
+#navFest.halb.on { background: var(--acc-soft) !important; color: var(--text) !important; box-shadow: inset 0 0 0 2px var(--acc); }
+.fest-liste { display: flex; flex-direction: column; gap: 6px; min-width: 270px; } .fest-wahl { display: flex !important; align-items: center; gap: 12px; text-align: left; justify-content: flex-start !important; }
+.fest-wahl span { display: flex; flex-direction: column; } .fest-wahl small { font-weight: 400; opacity: .75; } .fest-wahl svg { width: 24px; height: 24px; flex: none; }
+/* Dock links oder rechts: das Seitenfeld nimmt den Platz des früheren Zoomfelds ein */
+:root[data-bedien="dock"] body.seite-links #seitenPille { bottom: 14px !important; }
+@media (max-width: 1300px) { :root[data-bedien="dock"] body.seite-links #seitenPille { bottom: 178px !important; } }
+#kontext.seitenleiste { width: max-content; }
+/* ☆ an Kategorien (links) und Teilbereichen (Chips): ganze Kategorie als Favorit */
+:root[data-bedien] #dock .gruppen .kat, :root[data-bedien] #dock .ein-teile .chip { position: relative; }
+:root[data-bedien] #dock .gruppen .kat .fav-stern { position: absolute; top: 50%; right: 4px; bottom: auto; transform: translateY(-50%); width: 34px; height: 34px; font-size: 19px; display: grid; place-items: center; opacity: .35; }
+:root[data-bedien] #dock .gruppen .kat:hover .fav-stern, :root[data-bedien] #dock .gruppen .kat.on .fav-stern, :root[data-bedien] #dock .fav-stern.an { opacity: 1; }
+:root[data-bedien] #dock .ein-teile .chip:has(.fav-stern) { padding-right: 34px; } :root[data-bedien] #dock .ein-teile .chip .fav-stern { position: absolute; right: 4px; top: 50%; bottom: auto; transform: translateY(-50%); width: 28px; height: 28px; font-size: 16px; display: grid; place-items: center; }
+.nr.heft { background: var(--acc-soft, #fdf0cf); min-height: 112px; } .nr.heft span { color: var(--text); }
+/* Seitenleiste öffnet über dem Seitenfeld (links bzw. auf der Seite des Seitenfelds) */
+:root[data-bedien="dock"] body:not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { left: 14px; transform: none; }
+@media (min-width: 1641px) { :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { bottom: 88px; } }
+#seitenPille #hgAuf svg { width: 22px; height: 22px; color: var(--acc-text, #b37a00); }
+#seitenPille #navFolie.on { background: var(--acc); color: var(--acc-ct); }
+/* Formen-Leiste: gleiche Form, Größe und Lage wie die Optionsleiste von Stift, Schwamm … */
+:root[data-bedien] #formLeiste .fl-zeile { padding: 6px 10px; gap: 6px; align-items: center; border-radius: 19px !important; box-shadow: var(--shadow); }
+:root[data-bedien] #formLeiste .fl-k { min-height: 50px; height: 50px; font-size: 16px; font-weight: 600; padding: 0 13px; border-radius: var(--r2); display: inline-flex; align-items: center; gap: 8px; }
+:root[data-bedien] #formLeiste .fl-k .emo svg { width: 22px; height: 22px; } :root[data-bedien] #formLeiste .fl-griff { display: none; }
+:root[data-bedien="dock"] #formLeiste { left: 50% !important; transform: translateX(-50%) !important; top: auto !important; bottom: calc(var(--btn) * 1.06 + 42px) !important; }
+:root[data-bedien="dock"] body.leisteOben #formLeiste { bottom: auto !important; top: calc(var(--btn) * 1.06 + 102px) !important; }
+:root[data-bedien="dock"] body.seite-links #formLeiste { left: 14px !important; transform: none !important; } :root[data-bedien="dock"] body.seite-rechts #formLeiste { left: auto !important; right: 14px; transform: none !important; }
+@media (max-width: 1640px) { :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #formLeiste { bottom: 162px !important; } :root[data-bedien="dock"][data-gross] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #formLeiste { bottom: 274px !important; } }
+@media (max-width: 1300px) { :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts) #formLeiste { bottom: 100px !important; } }
+:root[data-bedien] #formLeiste .fl-zeile > .fl-k:last-child:not(:has(.fl-pf)) { display: none; } /* ✕: wie bei den anderen Leisten schließt nochmaliges Antippen von „Formen“ */
+/* Randleiste: Formen-Feld neben der Leiste wie das Optionsfeld von Stift, Schwamm … */
+:root[data-bedien="rand"] #formLeiste { top: 84px !important; bottom: auto !important; transform: none !important; max-width: none; }
+:root[data-bedien="rand"] body.leisteLinks #formLeiste { left: calc(var(--rand) + 12px) !important; right: auto !important; } :root[data-bedien="rand"] body.leisteRechts #formLeiste { left: auto !important; right: calc(var(--rand) + 12px) !important; }
+:root[data-bedien="rand"] #formLeiste .fl-zeile { flex-direction: column; align-items: stretch; width: 264px; padding: 12px; gap: 6px; border-radius: var(--r1) !important; }
+:root[data-bedien="rand"] #formLeiste .fl-k { justify-content: flex-start; } :root[data-bedien="rand"] #formLeiste .fl-k .fl-pf { margin-left: auto; }
+:root[data-bedien="rand"] body.leisteLinks #formLeiste .fl-auf { top: 0 !important; bottom: auto !important; left: calc(100% + 8px) !important; right: auto !important; transform: none !important; }
+:root[data-bedien="rand"] body.leisteRechts #formLeiste .fl-auf { top: 0 !important; bottom: auto !important; right: calc(100% + 8px) !important; left: auto !important; transform: none !important; }
+/* Dock schlanker: kleinere Knöpfe, Symbole und Beschriftung, weniger Rand – Seitenfeld und Optionsleiste rücken mit */
+:root[data-bedien="dock"] { --dk: clamp(46px, 2.9vw, 54px); --dockOben: calc(var(--dk) + 26px); }
+:root[data-bedien="dock"] #toolbar.felder { padding: 5px; gap: 2px; border-radius: 20px; box-shadow: 0 4px 16px rgba(20, 30, 50, .10); }
+:root[data-bedien="dock"] #toolbar .tool, :root[data-bedien="dock"] #toolbar .tool { width: calc(var(--dk) * 1.2) !important; height: var(--dk) !important; font-size: 10.5px; gap: 1px; border-radius: 14px; }
+:root[data-bedien="dock"] #toolbar .tool svg { width: 21px !important; height: 21px !important; }
+:root[data-bedien="dock"] #toolbar #t_einfuegen { width: calc(var(--dk) * 1.3) !important; }
+:root[data-bedien="dock"] #toolbar .feld + .feld { padding-left: 4px; margin-left: 2px; }
+@media (max-width: 1020px) { :root[data-bedien="dock"] #toolbar .tool { width: 46px !important; } :root[data-bedien="dock"] #toolbar #t_einfuegen { width: 56px !important; } }
+:root[data-bedien="dock"] :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 8px) !important; }
+:root[data-bedien="dock"] body.leisteOben :is(#kontext, #formLeiste) { bottom: auto !important; top: calc(var(--dockOben) + 60px) !important; }
+@media (min-width: 1641px) { :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { bottom: calc(var(--dockOben) + 8px) !important; } }
+@media (max-width: 1640px) {
+  :root[data-bedien="dock"] body:not(.leisteOben) :is(#seitenPille, #zoomPille) { bottom: calc(var(--dockOben) + 4px); }
+  :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 74px) !important; }
+  :root[data-bedien="dock"][data-gross] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) :is(#kontext, #formLeiste) { bottom: 274px !important; } }
+:root[data-bedien="dock"] #toolbar .tool > span { padding: 0 1px; max-width: 100%; overflow: visible; text-overflow: clip; letter-spacing: -.1px; }
+/* Leisten oben schlanker (passend zum Dock): flachere Knöpfe, kleinere Symbole und Schrift, leichterer Schatten */
+:root[data-bedien] #topbar { min-height: 50px; padding-top: 8px; }
+:root[data-bedien] #topbar .tfeld { padding: 3px; border-radius: 16px; box-shadow: 0 4px 16px rgba(20, 30, 50, .10); }
+:root[data-bedien] #topbar .tb { height: 38px; min-width: 40px; padding: 0 9px; gap: 7px; font-size: 14px; border-radius: 12px; }
+:root[data-bedien] #topbar .tb svg { width: 20px !important; height: 20px !important; }
+:root[data-bedien] #topbar #titel { font-size: 15.5px; padding: 5px 6px; }
+:root[data-bedien] #topbar #ablageInfo, :root[data-bedien] #topbar #status, :root[data-bedien] #topbar #stiftInfo { font-size: 12.5px; }

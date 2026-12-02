@@ -51,7 +51,7 @@ T.miniKarte = () => {
 // Antippen/Ziehen in der Karte: Ausschnitt dorthin (Mitte des Ausschnitts = angetippte Stelle)
 let halten = false;
 const springe = e => {
-  if (T.ansichtFest && T.ansichtFest()) return;
+  if (T.ansichtFest && T.ansichtFest(false, 'pan')) return;
   if (!skala) return; const b = cv.getBoundingClientRect(), wx = (e.clientX - b.left - skala.ox) / skala.k, wy = (e.clientY - b.top - skala.oy) / skala.k;
   const v = T.page().view, bw = T.W - T.ox, bh = T.H;
   v.x = bw / 2 - wx * v.z; v.y = bh / 2 - wy * v.z; T.render(); T.renderOver(); T.onZoom && T.onZoom();
