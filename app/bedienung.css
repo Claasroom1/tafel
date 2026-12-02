@@ -209,7 +209,7 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 #film:not(.gross) .film-zoom { grid-template-columns: 1fr; } #film:not(.gross) .fest-text { display: none; } #film:not(.gross) .film-zoom .nav-in { height: 44px; font-size: 13px; }
 #film.gross .film-zoom { grid-template-columns: repeat(4, 1fr); } #film.gross > #t_neu { gap: 8px; flex-direction: row; } #film.gross > #t_neu > span { display: inline; font-size: 15px; }
 #film:not(.gross) #filmListe { padding: 3px 2px; scrollbar-width: none; } #film:not(.gross) #filmListe::-webkit-scrollbar { display: none; }
-@media (max-height: 760px) { #film:not(.gross) :is(#navFolie, #navHome) { display: none; } }
+@media (max-height: 760px) { #film:not(.gross) #navHome { display: none; } }
 /* Dock: Seitenliste über dem Seitenfeld */
 :root[data-bedien="dock"] #film.gross { display: flex; width: 284px; top: auto; z-index: 17; padding: 10px; box-shadow: var(--shadow-lg); overflow: hidden; transition: none; } :root[data-bedien="dock"] #film.gross #filmListe { overflow-y: auto; }
 #seitenPille #filmAuf { min-width: 46px; } #seitenPille #filmAuf[aria-expanded="true"] { background: var(--acc-soft); color: var(--acc-ink); } #seitenPille #filmAuf .sy svg { transform: none !important; } #seitenPille #filmAuf[aria-expanded="true"] .sy svg { transform: rotate(180deg) !important; }
@@ -313,3 +313,32 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 :root[data-bedien] #topbar .tb svg { width: 20px !important; height: 20px !important; }
 :root[data-bedien] #topbar #titel { font-size: 15.5px; padding: 5px 6px; }
 :root[data-bedien] #topbar #ablageInfo, :root[data-bedien] #topbar #status, :root[data-bedien] #topbar #stiftInfo { font-size: 12.5px; }
+:root[data-bedien] #formLeiste .fl-schwebe { color: var(--muted); font-weight: 600; }
+/* Formen schwebend schmal: Linienart als kleine 2×2-Reihe unter „Fangen“ */
+.fm-wrap.fm-schmal .fm-links { border-right: 0; padding-right: 0; min-width: 0; }
+.fm-la-schmal { display: grid !important; grid-template-columns: 1fr 1fr; gap: 4px !important; margin: 2px 0 6px !important; }
+.fm-la-schmal > .big { min-width: 0 !important; min-height: 38px; padding: 0 6px !important; font-size: 13px; justify-content: center; white-space: nowrap; overflow: hidden; }
+.fm-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 6px; } .fm-opts .fm-opt { min-width: 0 !important; min-height: 38px; padding: 0 6px !important; font-size: 13.5px; justify-content: center; }
+.fm-optinhalt { border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 8px; margin-bottom: 8px; } .fm-optinhalt h4 { margin: 6px 0 4px !important; font-size: 13px; }
+.fm-optinhalt .row { flex-wrap: wrap; gap: 4px !important; } .fm-optinhalt .row > .big { min-width: 0 !important; min-height: 36px; padding: 0 8px !important; font-size: 13px; }
+.fm-optinhalt .bm-tab { font-size: 13px; }
+/* Leisten über dem Dock schlanker (wie Dock und Kopfleisten): Knöpfe 40 px, kleinere Farbkreise und Schrift */
+:root[data-bedien="dock"] #kontext { padding: 4px 8px; gap: 4px; border-radius: 16px; box-shadow: 0 4px 16px rgba(20, 30, 50, .10); }
+:root[data-bedien="dock"] #kontext .ko { min-height: 40px; min-width: 40px; padding: 0 10px; font-size: 14px; gap: 6px; border-radius: 12px; }
+:root[data-bedien="dock"] #kontext .ko svg { width: 19px; height: 19px; }
+:root[data-bedien="dock"] #kontext .sw { width: 32px !important; height: 32px !important; }
+:root[data-bedien="dock"] #kontext #farben { gap: 6px !important; }
+:root[data-bedien="dock"] #kontext .sz { width: 38px !important; height: 40px !important; }
+:root[data-bedien="dock"] #kontext .tr { height: 26px; }
+:root[data-bedien="dock"] #kontext.seitenleiste :is(.nav-in, .tool) { height: 40px; min-width: 40px; padding: 0 10px; font-size: 14px; }
+:root[data-bedien="dock"] #kontext.seitenleiste svg { width: 20px; height: 20px; }
+:root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-zeile { padding: 4px 8px; border-radius: 16px; }
+:root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-k { min-height: 40px; font-size: 14px; padding: 0 10px; border-radius: 12px; }
+:root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-k svg { width: 19px; height: 19px; }
+:root[data-bedien="dock"] #formLeiste .fl-zeile { padding: 4px 8px; border-radius: 16px !important; }
+:root[data-bedien="dock"] #formLeiste .fl-k { min-height: 40px; height: 40px; font-size: 14px; padding: 0 10px; }
+:root[data-bedien="dock"] #seitenPille { padding: 3px; border-radius: 16px; }
+:root[data-bedien="dock"] #seitenPille :is(.tool, .nav-in) { height: 40px; min-width: 40px; }
+:root[data-bedien="dock"] #seitenPille .tool svg, :root[data-bedien="dock"] #seitenPille .nav-in svg { width: 20px; height: 20px; }
+@media (max-width: 1640px) {
+  :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 58px) !important; } }

@@ -14,6 +14,8 @@ T.setScaleAbout = (I, sc, lx, ly) => { // vergrößert um lokalen Punkt (lx,ly)
   const [wx, wy] = T.toWorld(I, lx, ly); I.s = T.clamp(sc, 0.5, 4); const k = I.s, c = Math.cos(I.a), s = Math.sin(I.a);
   I.x = wx - (lx * c - ly * s) * k; I.y = wy - (lx * s + ly * c) * k;
 };
+T.instAbzeichen = (ctx, p, hr, zeichen) => { const z = zeichen.filter(Boolean); z.forEach((s, i) => { const x = p[0] + (i - (z.length - 1) / 2) * hr * 0.62, y = p[1] + hr * 0.6; ctx.font = (hr * 0.4) + 'px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#123'; ctx.fillText(s, x, y + 1); }); }; /* kleine Zeichen im Zahnrad-Feld (unten) */
+T.instFangAn = I => !!(T.opts.instFang && T.opts.instFang[I.kind]);
 T.snapAngle = a => { // auf ganze Grad, magnetisch bei 15°-Schritten
   let d = a * 180 / PI; const m = Math.round(d / 15) * 15; d = Math.abs(d - m) < 2.5 ? m : Math.round(d); return d * PI / 180;
 };
@@ -24,7 +26,7 @@ T.INSTR = {
   lineal: {
     name: 'Lineal',
     edges: [{ t: 'l', a: [0, 0], b: [LL, 0] }, { t: 'l', a: [0, LH], b: [LL, LH] }],
-    center: [LL / 2, LH / 2], knob: [LL - 70, LH / 2 + 8], close: [44, LH - 30], gear: [104, LH - 30],
+    center: [LL / 2, LH / 2], knob: [LL - 70, LH / 2 + 8], close: [44, LH - 30], gear: [104, LH - 30], magnet: [164, LH - 30],
     contains: (x, y) => x >= 0 && x <= LL && y >= 0 && y <= LH,
     draw(ctx, px) {
       ctx.fillStyle = 'rgba(255,248,205,.86)'; ctx.strokeStyle = '#8a7a2a'; ctx.lineWidth = 1.5 * px;
@@ -42,7 +44,7 @@ T.INSTR = {
   geodreieck: {
     name: 'Geodreieck',
     edges: [{ t: 'l', a: [-GR, 0], b: [GR, 0] }, { t: 'l', a: [-GR, 0], b: [0, -GR] }, { t: 'l', a: [0, -GR], b: [GR, 0] }],
-    center: [0, -GR / 3], knob: [0, -GR + 62], close: [-GR + 82, -40], gear: [GR - 82, -40],
+    center: [0, -GR / 3], knob: [0, -GR + 62], close: [-GR + 82, -40], gear: [GR - 82, -40], magnet: [-52, -236],
     contains: (x, y) => y <= 0 && Math.abs(x) - y <= GR,
     draw(ctx, px) {
       ctx.fillStyle = 'rgba(214,236,255,.80)'; ctx.strokeStyle = '#3a6d99'; ctx.lineWidth = 1.5 * px;
@@ -76,7 +78,7 @@ T.INSTR = {
   winkelmesser: {
     name: 'Winkelmesser',
     edges: [{ t: 'l', a: [-WR, 0], b: [WR, 0] }, { t: 'c', c: [0, 0], r: WR }],
-    center: [0, -WR / 2], knob: [0, -150], close: [0, -88], gear: [-70, -120],
+    center: [0, -WR / 2], knob: [0, -150], close: [0, -88], gear: [-70, -120], magnet: [70, -120],
     contains: (x, y) => y <= 0 && Math.hypot(x, y) <= WR,
     draw(ctx, px) {
       ctx.fillStyle = 'rgba(225,245,225,.82)'; ctx.strokeStyle = '#3c7a3c'; ctx.lineWidth = 1.5 * px;
@@ -117,7 +119,7 @@ T.zirkelGeom = Z => {
   const N = [Z.x, Z.y], P = [Z.x + Z.r * Math.cos(Z.a), Z.y + Z.r * Math.sin(Z.a)];
   let nx = -Math.sin(Z.a), ny = Math.cos(Z.a); if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
   const hh = Math.max(150, Z.r * 0.55), M = [(N[0] + P[0]) / 2, (N[1] + P[1]) / 2], H = [M[0] + nx * hh, M[1] + ny * hh];
-  return { N, P, H, close: [H[0] + nx * 70, H[1] + ny * 70], kreis: [H[0] - ny * 75 + nx * 10, H[1] + nx * 75 + ny * 10] };
+  return { N, P, H, close: [H[0] + nx * 70, H[1] + ny * 70], kreis: [H[0] - ny * 75 + nx * 10, H[1] + nx * 75 + ny * 10], magnet: [H[0] + ny * 75 + nx * 10, H[1] - nx * 75 + ny * 10] };
 };
 function drawZirkel(ctx, Z, px) {
   const g = T.zirkelGeom(Z), hr = Math.max(24, 20 * px);
@@ -134,7 +136,7 @@ function drawZirkel(ctx, Z, px) {
   };
   grip(g.H, 'rgba(30,111,217,.92)', '↻'); grip(g.N, 'rgba(90,98,110,.9)', '✥'); grip(g.P, S.farbe.stift === '#ffffff' ? '#444' : S.farbe.stift, '↔');
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(g.N[0], g.N[1], 3 * px, 0, 2 * PI); ctx.fill();
-  grip(g.close, 'rgba(200,50,50,.85)', '×'); grip(g.kreis, 'rgba(30,140,80,.9)', '◯');
+  grip(g.close, 'rgba(200,50,50,.85)', '×'); grip(g.kreis, 'rgba(30,140,80,.9)', '◯'); grip(g.magnet, 'rgba(70,80,100,.85)', '⚙'); T.instAbzeichen(ctx, g.magnet, hr, [T.instFangAn(Z) ? '🧲' : '']);
   const lbl = 'r = ' + T.zahl(Z.r / CM, 1) + ' cm';
   ctx.font = `600 ${18 * px}px Segoe UI`; const tw = ctx.measureText(lbl).width;
   const lx = (g.N[0] + g.P[0]) / 2, ly = (g.N[1] + g.P[1]) / 2 + 30 * px;
@@ -155,7 +157,7 @@ function drawInstrument(ctx, I, px) {
   };
   const fest = I.groesseFest || (I.groesseFest == null && T.opts.instFest && T.opts.instFest[I.kind]);
   btn(D.knob, 'rgba(30,111,217,.9)', '↻'); btn(D.close, 'rgba(200,50,50,.85)', '×');
-  if (D.gear) btn(D.gear, fest ? 'rgba(217,119,6,.92)' : 'rgba(70,80,100,.85)', fest ? '🔒' : '🔓'); /* Schloss: antippen = Größe fixieren / lösen */
+  if (D.gear) { btn(D.gear, 'rgba(70,80,100,.85)', '⚙'); T.instAbzeichen(ctx, D.gear, hr, [fest ? '🔒' : '', T.instFangAn(I) ? '🧲' : '']); } /* ⚙ Werkzeug-Zahnrad: Größe fixieren und Fangen – aktive Optionen klein daneben */
   ctx.font = `600 ${15 * px}px Segoe UI`; ctx.fillStyle = '#123'; ctx.textAlign = 'center';
   ctx.fillText(degText(-I.a) + (k !== 1 ? '  ·  ' + Math.round(k * 100) + ' %' : '') + (fest ? '  🔒' : ''), D.knob[0], D.knob[1] + hr + 14 * px);
   ctx.restore();
@@ -199,6 +201,7 @@ T.instHit = (x, y, px) => {
     if (I.kind === 'zirkel') {
       const g = T.zirkelGeom(I), near = p => Math.hypot(x - p[0], y - p[1]) <= hr;
       if (near(g.close)) return { I, part: 'close' };
+      if (near(g.magnet)) return { I, part: 'gear' };
       if (near(g.kreis)) return { I, part: 'kreis' };
       if (near(g.H)) return { I, part: 'dreh' };
       if (near(g.P)) return { I, part: 'radius' };

@@ -41,10 +41,10 @@ function rahmen() {
   $('nav').append(h('button', { id: 'navFest', onclick: e => bd.festUm(e.currentTarget) }));
   for (const id of ['kontext', 'seitenPille', 'zoomPille', 'film']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
   /* auf der Tafel weiterarbeiten schließt das Optionsfeld und macht die Seitenleiste schmal (nochmals aufs Werkzeug tippen öffnet es wieder) */
-  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (sAuf) { sAuf = false; kSig = ''; bd.kontext(); zahlZeigen(); } if (S.tool !== 'auswahl' && !kAus) { kAus = true; kSig = ''; bd.kontext(); } }, true);
+  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (sAuf) { sAuf = false; kSig = ''; bd.kontext(); zahlZeigen(); } if (S.tool !== 'auswahl' && !kAus && !(T.opts.kontextFest && ['stift', 'marker', 'radierer', 'text'].includes(S.tool))) { kAus = true; kSig = ''; bd.kontext(); } }, true); /* 📌 fixierte Stiftleiste bleibt offen */
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.board) { e.preventDefault(); bd.suche(); } });
 }
-const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome'];
+const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome', 'navFolie'];
 bd.vorLeiste = () => { rahmen(); for (const id of NAV) { const el = $(id); if (el) $('nav').append(el); } for (const id of ['seitenPille', 'zoomPille', 'film']) $(id).innerHTML = ''; };
 let selHaken = false;
 bd.nachLeiste = () => {
@@ -74,27 +74,28 @@ let festToast = 0, festPuls = 0;
 const festArt = () => (S.board && S.board.ansichtFest) || false, istFest = () => !!festArt();
 /* art: 'zoom' (Vergrößern), 'pan' (Verschieben) oder leer (beides, z. B. Alles zeigen, Zum Anfang). laut: ausdrücklich angetippt – sonst nur kurz das Schloss hervorheben. still: nur fragen */
 T.ansichtFest = (laut, art, still) => {
-  const m = festArt(); if (!m || (m === 'zoom' && art === 'pan')) return false; if (still) return true; const b = $('navFest'), t = performance.now();
+  const m = festArt(); if (!m || (m === 'zoom' && art === 'pan') || (m === 'pan' && art === 'zoom')) return false; if (still) return true; const b = $('navFest'), t = performance.now();
   if (b && t - festPuls > 600) { festPuls = t; b.classList.remove('puls'); void b.offsetWidth; b.classList.add('puls'); }
-  if (laut && t - festToast > 2500) { festToast = t; I().toast(m === 'zoom' ? 'Zoomen ist gesperrt. Zum Lösen das Schloss antippen.' : 'Die Ansicht ist festgestellt. Zum Lösen das Schloss antippen.', 2400); }
+  if (laut && t - festToast > 2500) { festToast = t; I().toast(m === 'zoom' ? 'Zoomen ist gesperrt. Zum Lösen das Symbol antippen.' : m === 'pan' ? 'Verschieben ist gesperrt. Zum Lösen das Symbol antippen.' : 'Die Ansicht ist festgestellt. Zum Lösen das Schloss antippen.', 2400); }
   return true;
 };
+const FEST_SYM = { zoom: 'zoomaus', pan: 'schiebaus' };
 function festZeigen() {
   const b = $('navFest'); if (!b) return; const m = festArt(), an = !!m, key = m + '|' + rand(); if (b.dataset.k === key) return; b.dataset.k = key;
-  b.innerHTML = ''; b.append(sym(an ? 'schloss' : 'offen'), h('span', { class: 'fest-text' }, m === 'zoom' ? 'Zoom gesperrt' : an ? 'Festgestellt' : 'Feststellen')); b.classList.toggle('on', an); b.classList.toggle('halb', m === 'zoom'); b.setAttribute('aria-pressed', an);
-  b.title = m === 'zoom' ? 'Zoomen ist gesperrt, Verschieben geht – antippen zum Ändern' : an ? 'Zoomen und Verschieben sind gesperrt – antippen zum Ändern' : 'Ansicht sperren: nur Zoomen oder Zoomen und Verschieben';
+  b.innerHTML = ''; b.append(sym(FEST_SYM[m] || (an ? 'schloss' : 'offen')), h('span', { class: 'fest-text' }, m === 'zoom' ? 'Zoom gesperrt' : m === 'pan' ? 'Verschieben gesperrt' : an ? 'Festgestellt' : 'Feststellen')); b.classList.toggle('on', an); b.classList.toggle('halb', m === 'zoom' || m === 'pan'); b.setAttribute('aria-pressed', an);
+  b.title = m === 'pan' ? 'Verschieben ist gesperrt, Zoomen geht – antippen zum Ändern' : m === 'zoom' ? 'Zoomen ist gesperrt, Verschieben geht – antippen zum Ändern' : an ? 'Zoomen und Verschieben sind gesperrt – antippen zum Ändern' : 'Ansicht sperren: nur Zoomen oder Zoomen und Verschieben';
   for (const id of ['navAlles', 'navHome', 'zoomInfo']) if ($(id)) $(id).classList.toggle('gesperrt', an);
 }
 bd.festSetzen = m => {
   if (!S.board || festArt() === m) return; if (m) S.board.ansichtFest = m; else delete S.board.ansichtFest;
   S.dirty = true; if (T.onChange) T.onChange(); festZeigen(); kSig = ''; bd.kontext();
-  I().toast(m === 'zoom' ? 'Zoomen gesperrt – Verschieben geht weiter.' : m ? 'Ansicht festgestellt: Zoomen und Verschieben sind gesperrt.' : 'Ansicht gelöst: Zoomen und Verschieben gehen wieder.', 2200);
+  I().toast(m === 'pan' ? 'Verschieben gesperrt – Zoomen geht weiter.' : m === 'zoom' ? 'Zoomen gesperrt – Verschieben geht weiter.' : m ? 'Ansicht festgestellt: Zoomen und Verschieben sind gesperrt.' : 'Ansicht gelöst: Zoomen und Verschieben gehen wieder.', 2200);
 };
 /* Schloss antippen: drei Möglichkeiten */
 bd.festUm = el => {
   if (!S.board) return; if (!el) { bd.festSetzen(istFest() ? false : 'zoom'); return; }
   const m = festArt(), w = (v, s, t, u) => h('button', { class: 'big fest-wahl' + (m === v ? ' on' : ''), onclick: () => { T.closePops(); bd.festSetzen(v); } }, sym(s), h('span', {}, h('b', {}, t), h('small', {}, u)));
-  I().openPop(el, h('h4', {}, 'Ansicht dieser Tafel'), h('div', { class: 'fest-liste' }, w(false, 'offen', 'Frei', 'Zoomen und Verschieben'), w('zoom', 'schloss', 'Nur Zoom sperren', 'Verschieben geht weiter'), w(true, 'schloss', 'Alles sperren', 'kein Zoomen, kein Verschieben')));
+  I().openPop(el, h('h4', {}, 'Ansicht dieser Tafel'), h('div', { class: 'fest-liste' }, w(false, 'offen', 'Frei', 'Zoomen und Verschieben'), w('zoom', 'zoomaus', 'Zoom sperren', 'Verschieben geht weiter'), w('pan', 'schiebaus', 'Verschieben sperren', 'Zoomen geht weiter'), w(true, 'schloss', 'Alles sperren', 'kein Zoomen, kein Verschieben')));
 };
 bd.seiteHinweis = () => '<span class="sy">' + T.symSvg('palette') + '</span>';
 /* Seitenvorschau am Rand – nur in Schreibpausen und nur, wenn sich etwas geändert hat */
@@ -162,7 +163,7 @@ bd.vorhangFlaeche = () => { const l = T.opts.leisteSeite === 'links' ? $('toolba
 let kSig = '', kAus = false, sAuf = false;
 bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; sAuf = false; kSig = ''; bd.kontext(); };
 /* Dock: Seitenzahl im kleinen Seitenfeld öffnet die Seitenleiste (Blättern, Hintergrund, Seitenliste, Ansicht) an Stelle der Optionsleiste */
-const SEITEN_EL = ['t_prev', 'seiteBtn', 't_next', 'filmAuf', 'navAlles', 'navHome', 'navFolie'];
+const SEITEN_EL = ['t_prev', 'seiteBtn', 't_next', 'filmAuf', 'navAlles', 'navHome'];
 bd.seitenLeiste = an => { sAuf = an == null ? !sAuf : !!an; if (sAuf) filmGross(false); kSig = ''; bd.kontext(); zahlZeigen(); };
 function zahlZeigen() { const b = $('seitenAuf'); if (!b || !S.board) return; const z = (S.page + 1) + ' / ' + S.board.pages.length, s = b.querySelector('.sa-zahl'); if (s.textContent !== z) s.textContent = z; b.classList.toggle('on', sAuf); b.setAttribute('aria-expanded', sAuf); }
 bd.kontext = () => {
@@ -170,7 +171,7 @@ bd.kontext = () => {
   const X = I(), t = S.tool, selN = S.sel ? [...S.sel.ids].join() : '', fk = X.curKind() === 'marker' ? 'marker' : 'stift', gk = X.curKind();
   const seiten = sAuf && !rand() && !!S.board && !document.querySelector('#schnellLeiste');
   const zu = !seiten && (!S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t));
-  const sig = zu ? 'zu' : seiten ? 'seiten|' + festArt() : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, festArt(), document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() + T.page().items.filter(i => S.sel.ids.has(i.id)).map(i => i.grp || '-').join() : ''].join('|');
+  const sig = zu ? 'zu' : seiten ? 'seiten|' + festArt() : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, festArt(), !!T.opts.kontextFest, document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() + T.page().items.filter(i => S.sel.ids.has(i.id)).map(i => i.grp || '-').join() : ''].join('|');
   if (sig === kSig) return; kSig = sig;
   for (const id of SEITEN_EL) { const e = $(id); if (e && k.contains(e)) $('tLager').append(e); }
   k.classList.toggle('auf', !zu); k.classList.toggle('seitenleiste', seiten); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
@@ -203,13 +204,14 @@ bd.kontext = () => {
       h('div', { class: 'ko-gr' }, kn('Nur Handschrift', false, () => X.wischeSeite(it => it.t !== 's', 'Handschrift gewischt – Bausteine bleiben stehen.'), 'Alle Handschrift dieser Seite wegwischen'),
       kn('Nur Bausteine', false, () => X.wischeSeite(it => it.t === 's', 'Bausteine und Bilder entfernt – Handschrift bleibt.'), 'Bausteine und Bilder entfernen'), kn('Seite leeren', false, () => X.seiteLeeren(), 'Alles auf dieser Seite löschen – mit „Zurück“ wiederherstellbar', 'besen')));
   } else if (t === 'text') k.append(h('span', { class: 'ko-text' }, 'Auf die Tafel tippen und schreiben'), tr(), farben());
-  else if (t === 'hand') k.append(h('span', { class: 'ko-text' }, festArt() === 'zoom' ? 'Zoom gesperrt – Tafel ziehen' : istFest() ? 'Ansicht ist festgestellt' : 'Tafel ziehen'), kn(istFest() ? 'Ansicht lösen' : 'Ansicht sperren', istFest(), e => bd.festUm(e.currentTarget), 'Nur Zoomen oder Zoomen und Verschieben sperren', istFest() ? 'schloss' : 'offen'), kn('Alles zeigen', false, () => T.allesZeigen(), '', 'alles'), kn('Zum Anfang', false, () => T.resetView(), '', 'start'));
+  else if (t === 'hand') k.append(h('span', { class: 'ko-text' }, festArt() === 'pan' ? 'Verschieben gesperrt – nur zoomen' : festArt() === 'zoom' ? 'Zoom gesperrt – Tafel ziehen' : istFest() ? 'Ansicht ist festgestellt' : 'Tafel ziehen'), kn(istFest() ? 'Ansicht lösen' : 'Ansicht sperren', istFest(), e => bd.festUm(e.currentTarget), 'Nur Zoomen oder Zoomen und Verschieben sperren', istFest() ? 'schloss' : 'offen'), kn('Alles zeigen', false, () => T.allesZeigen(), '', 'alles'), kn('Zum Anfang', false, () => T.resetView(), '', 'start'));
   else if (t === 'auswahl') {
     if (selN) { const fest = T.page().items.filter(i => S.sel.ids.has(i.id)).every(i => i.fest);
       if (fest) k.append(kn('Lösen', false, () => { X.setzeFest(false); neu(); }, 'Wieder verschiebbar machen', 'offen'));
       else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), ...gruppenKnoepfe(kn), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
     if (X.hatAblage()) k.append(kn('Einfügen', false, () => X.einfuegenAblage(), 'Kopiertes einfügen (Strg+V)', 'kopie'));
   }
+  if (['stift', 'marker', 'radierer', 'text'].includes(t) && !X.laserAn()) k.append(tr(), kn('Fixieren', !!T.opts.kontextFest, () => { T.opts.kontextFest = !T.opts.kontextFest; T.saveOpts(); kAus = false; kSig = ''; bd.kontext(); I().toast(T.opts.kontextFest ? 'Leiste fixiert – sie bleibt beim Schreiben und Wischen offen.' : 'Leiste schließt sich wieder beim Schreiben und Wischen.', 2200); }, 'Leiste bleibt beim Schreiben und Wischen geöffnet', 'pin')); /* 📌 Stift- und Schwammleiste fixieren */
 };
 
 /* Gruppieren: mehrere markierte Striche, Formen … fest zusammenfassen (wird dann immer zusammen gegriffen) bzw. wieder lösen */
@@ -440,3 +442,5 @@ bd.datenUebernehmenZeile = () => {
     I().updateToolbar(); I().toast(k ? k + ' Einträge übernommen.' : 'Alles war schon da.', 3000); } }, 'Hierher kopieren')) : h('p', { class: 'hint' }, 'Auf diesem Gerät gibt es keine Daten der bisherigen App.'));
 };
 })();
+/* Koordinatensystem nur im positiven Bereich (1. Quadrant) – reicht für Klasse 5; Werte mit ✏️ Bearbeiten änderbar */
+(T.KACHEL_VARIANTEN = T.KACHEL_VARIANTEN || {})['koord:positiv'] = { name: 'Koordinatensystem (nur positiv)', d: { xmin: 0, xmax: 10, ymin: 0, ymax: 8 } };

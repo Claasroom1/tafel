@@ -6,6 +6,8 @@
 const P = T.SYM = {
   pflanze: '<path d="M12 21v-9M12 14c-4 0-6-2-6-6 4 0 6 2 6 6zM12 12c0-4 2-6 6-6 0 4-2 6-6 6z"/>', magnet: '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"/>', waage: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z"/>', brief: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M3.5 7l8.500 6.500L20.500 7"/>', berg: '<path d="M2.500 19L9 6.500l4 7 2.500-3.500L21.500 19z"/>', wolke: '<path d="M7 18.500a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.700-.5A4.300 4.300 0 0 1 17 18.500z"/>', schildchen: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8" cy="8" r="1.200"/>',
   hoch2: '<path d="M5 15l7-7 7 7"/>',
+  zoomaus: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/><path d="M8 10.500h5M10.500 8v5"/><path d="M3 3l18 18"/>', /* Zoom gesperrt: Lupe durchgestrichen */
+  schiebaus: '<path d="M12 4v16M4 12h16"/><path d="M9.500 6.500L12 4l2.500 2.500M9.500 17.500L12 20l2.500-2.500M6.500 9.500L4 12l2.500 2.500M17.500 9.500L20 12l-2.500 2.500"/><path d="M3 3l18 18"/>', /* Verschieben gesperrt: Pfeile durchgestrichen */
   ausgabe: '<path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/>', /* Teilen: Kästchen mit Pfeil nach oben */
   durch: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
   blitz: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',

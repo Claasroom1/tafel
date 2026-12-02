@@ -3,7 +3,7 @@
 (function () {
 const T = window.T = window.T || {};
 
-T.VERSION = '2026-12-02a';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
+T.VERSION = '2026-12-02b';        // wie in sw.js (bei jeder neuen Fassung mit hochzählen) – steht unten in ⚙ Einstellungen
 T.CM = 40;                       // Weltpixel pro Zentimeter
 /* Schreiben hat Vorrang: Nebenarbeiten (Sicherung, Seitenbilder, Autospeichern) erst, wenn gerade kein Stift/Finger aufliegt
    und seit „ruhe“ ms nichts geschrieben wurde – dann im Leerlauf des Browsers. Gleicher Schlüssel = nur der letzte Auftrag zählt. */
@@ -58,7 +58,7 @@ T.saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(T.opts))
 T.S = {
   board: null, page: 0, tool: 'stift',
   farbe: { stift: '#1a1a1a', marker: '#ffe14d' },
-  groesse: { stift: T.opts.stiftStaerke || 4, marker: 28, radierer: 50 }, // Standard-Strichstärke: ⚙ Einstellungen
+  groesse: { stift: T.opts.stiftStaerke || 2, marker: 28, radierer: 50 }, // Standard-Strichstärke: ⚙ Einstellungen
   radModus: 'teil', form: 'linie', stiftArt: T.opts.stiftArt === 'kalli' ? 'kalli' : 'normal', inst: [], sel: null, drag: null, dirty: false, file: null
 };
 T.today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };

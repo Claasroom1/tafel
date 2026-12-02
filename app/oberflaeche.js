@@ -66,7 +66,7 @@ const INSTR = [['lineal', 'Lineal'], ['geodreieck', 'Geodreieck'], ['winkelmesse
 
 // Reihenfolge der Werkzeugleiste – unter ⚙ Einstellungen anpassbar (T.opts.leiste); „|“ = Trennstrich
 /* „|“ trennt eigenständige Felder: 🖱 PC · Verlauf · Stift (mit Farbe und Stärke) · Inhalte · Seite (mit Zoom, Home, Folie) */
-const LEISTE_STD = ['undo', 'redo', '|', 'stift', 'radierer', 'auswahl', 'text', 'form', 'pc', '|', 'einfuegen', '|', 'werkzeuge', 'classroom', 'hervor', '|', 'wischen', 'aufgaben', 'favoriten'];
+const LEISTE_STD = ['undo', 'redo', '|', 'stift', 'radierer', 'auswahl', 'text', 'pc', '|', 'form', 'einfuegen', '|', 'werkzeuge', 'classroom', 'hervor', '|', 'wischen', 'aufgaben', 'favoriten'];
 const LEISTE_AUS_STD = ['wischen', 'aufgaben', 'favoriten']; /* anfangs ausgeblendet – über „Werkzeugleiste anpassen“ einblendbar */
 const LEISTE_NAME = { pc: 'Tafel verschieben', auswahl: 'Auswahl', stift: 'Stift', hervor: 'Zeigen', radierer: 'Schwamm', undo: 'Zurück', redo: 'Vor', wischen: 'Wischen', hand: 'Tafel verschieben', form: 'Formen', text: 'Text', favoriten: 'Favoriten',
   farben: 'Farben', groessen: 'Stärken', werkzeuge: 'Messen', einfuegen: 'Einfügen', aufgaben: 'Aufgaben', classroom: 'Klasse', seiten: 'Seiten ◀ 1/3 ▶ Neu', '|': '│' };
@@ -84,6 +84,7 @@ function buildToolbar() {
   if (T.opts.leisteVersion < 9) { delete T.opts.leiste; T.opts.leisteVersion = 9; T.saveOpts(); }
   if (T.opts.leisteVersion < 10) { if (Array.isArray(T.opts.leisteAus)) T.opts.leisteAus = T.opts.leisteAus.filter(x => x !== 'form'); T.opts.leisteVersion = 10; T.saveOpts(); } /* ◇ Formen wieder sichtbar zwischen Werkzeuge und Vorlagen */ /* neue Reihenfolge im Stift-Feld, Hervorheben eigenes Feld – ausgeblendete Knöpfe bleiben ausgeblendet */
   if (T.opts.leisteVersion < 20) { delete T.opts.leiste; delete T.opts.leisteAus; T.opts.leisteVersion = 20; T.saveOpts(); } /* Tafel-App 2: neue Leiste, einmal auf den Standard */
+  if (T.opts.leisteVersion < 21) { if (Array.isArray(T.opts.leiste) && T.opts.leiste.includes('einfuegen')) { const l = T.opts.leiste.filter(x => x !== 'form'); l.splice(l.indexOf('einfuegen'), 0, 'form'); T.opts.leiste = l; } T.opts.leisteVersion = 21; T.saveOpts(); } /* Formen neben Einfügen */
   const tb = $('toolbar'), nav = $('nav');
   T.bd.vorLeiste();
   for (const id of NAV_IN) { const el = $(id); if (el && nav && el.parentNode !== nav) nav.append(el); } /* vor dem Neuaufbau zurücklegen */
@@ -682,7 +683,8 @@ function formInhalt(neu, schwebend) {
   const kat = t => h('div', { class: 'fm-kat' }, t);
   const K3 = [['wuerfel', '🧊 Würfel'], ['quader', '▭ Quader'], ['prisma', '△ Dreiecksprisma'], ['pyramide', '◮ Pyramide'], ['zylinder', '⌭ Zylinder'], ['kegel', '▲ Kegel'], ['kugel', '● Kugel']].filter(([k]) => T.BAUSTEINE[k]);
   const links = h('div', { class: 'fm-links' },
-    kat('Linien'), ...[['linie', '╱ Linie'], ['strecke', '•—• Strecke'], ['strahl', '•— Strahl'], ['pfeil', '➝ Pfeil']].map(([id, l]) => wahl(id, l)),
+    kat('Punkte'), wahl('punkt', '• Punkt', 'Antippen setzt einen Punkt (mehrere: „Mehrere zeichnen“ an) – mit „Fangen“ genau auf eine Kästchenecke.'), wahl('kreuz', '× Punkt (Kreuz)', 'Antippen setzt einen Punkt als Kreuz – mit „Fangen“ genau auf eine Kästchenecke.'),
+    kat('Linien'), ...[['linie', '╱ Gerade'], ['strecke', '•—• Strecke'], ['strahl', '•— Strahl'], ['pfeil', '➝ Pfeil']].map(([id, l]) => wahl(id, l)),
     wahl('winkel', '∠ Winkel (drehbar)', 'Scheitel antippen und ersten Schenkel ziehen. Danach antippen: am Ende des zweiten Schenkels drehen – Gradzahl und Winkelart über 📏 Bemaßung zuschalten.'),
     kat('Flächen'), ...[['rechteck', '▭ Rechteck'], ['dreieck', '△ Dreieck'], ['trapez', '⏢ Trapez'], ['parallelogramm', '▱ Parallelogramm'], ['raute', '◇ Raute'], ['kreis', '⊙ Kreis / Kreiswinkel'], ['ellipse', '⬭ Ellipse']].map(([id, l]) => wahl(id, l)),
     kat('3D-Körper'), ...K3.map(([k, l]) => wahl('3d:' + k, l, 'Körper aufziehen – Maße, Ecken und Kanten danach im Kontextmenü „✏️ Bearbeiten“')),
@@ -728,12 +730,31 @@ function formInhalt(neu, schwebend) {
   return [h('div', { class: 'fm-wrap' }, links, rechts)];
 }
 function formPop(el) { const neu = () => openPop(el, ...formInhalt(neu, false)); neu(); }
-function formSchwebe() { schwebeMenue('formen', '◇ Formen', neu => formInhalt(neu, true), 800); }
+T.schwebeFuer = art => { /* ⧉ Werkzeug-Menü als Schwebemenü: bleibt offen und lässt sich verschieben */
+  T.closePops(); try { schnellWeg(); } catch (e) {}
+  if (art === 'stift' || art === 'marker') return schwebeMenue('stift', '✏️ Stift', neu => stiftInhalt(neu, true, () => neu()), 680);
+  if (art === 'radierer') return schwebeMenue('radierer', '🧽 Schwamm', neu => radInhalt(neu, true, () => neu()), 460);
+  if (art === 'hervor') return schwebeMenue('hervor', '🔦 Zeigen', neu => hervorInhalt(neu, true, () => neu()), 600);
+  if (art === 'werkzeuge' || art === 'classroom') return dockAlsSchwebe(art);
+  if (art === 'form') return formSchwebe();
+  if (art === 'text') return schwebeMenue('text', 'T Text', neu => [h('p', { class: 'hint', style: { margin: '0 0 8px' } }, 'Farbe wählen, dann auf die Tafel tippen und schreiben.'),
+    h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '8px' } }, ...leisteFarben('stift').map(c => h('button', { class: 'big' + (S.farbe.stift === c && S.tool === 'text' ? ' on' : ''), title: 'Textfarbe', style: { minWidth: '52px', minHeight: '52px', padding: '0', justifyContent: 'center' }, onclick: () => { S.farbe.stift = c; setTool('text'); updateToolbar(); neu(); } }, h('span', { style: { display: 'inline-block', width: '30px', height: '30px', borderRadius: '50%', background: c, boxShadow: '0 0 0 1.5px rgba(0,0,0,.25)' } }))),
+      h('button', { class: 'big', title: 'Weitere Farben', onclick: e => { setTool('text'); farbAuswahl(e.currentTarget, 'stift'); } }, '🎨 Weitere'))], 340);
+};
+function formSchwebe() { schwebeMenue('formen', '◇ Formen', neu => { const [w] = formInhalt(neu, true), r = w.querySelector('.fm-rechts'), l = w.querySelector('.fm-links'), auf = T.opts.formSchwebeAuf || '';
+    w.classList.add('fm-schmal'); r.style.display = 'none'; const teile = { la: [], farbe: [], mass: [] }; let teil = null;
+    for (const c of [...r.children]) { if (c.tagName === 'H4') { const x = c.textContent; teil = /Linienart/.test(x) ? 'la' : /Füllung|Winkelfarbe/.test(x) ? 'farbe' : /Bemaßung/.test(x) ? 'mass' : null; if (teil === 'farbe') teile.farbe.push(c); continue; } if (teil && !c.classList.contains('hint')) teile[teil].push(c); }
+    const la = teile.la[0]; if (la) la.classList.add('fm-la-schmal');
+    const opt = (id, txt) => h('button', { class: 'big fm-opt' + (auf === id ? ' on' : ''), onclick: () => { T.opts.formSchwebeAuf = auf === id ? '' : id; T.saveOpts(); neu(); } }, txt, h('span', { class: 'fl-pf' }, auf === id ? ' ▴' : ' ▾'));
+    const block = [la || '', h('div', { class: 'fm-opts' }, opt('farbe', '🪣 Füllung'), opt('mass', '📏 Bemaßung'))]; if (auf && teile[auf]) block.push(h('div', { class: 'fm-optinhalt' }, ...teile[auf]));
+    const vor = l.children[2] || null; for (const b of block) if (b) l.insertBefore(b, vor);
+    return [w]; }, 300); } /* Formen schwebend schmal: Linienart unter Fangen, Füllung und Bemaßung zum Aufklappen */
 // ◇ Formenleiste oben (Test): erscheint nur beim Werkzeug Formen – Form ▾ · Linienart ▾ · Farbe ▾ · Bemaßung ▾ · Optionen ▾
 var formLeisteEl = null, formLeisteOffen = null; /* var: setTool kann schon vorher laufen */
 function formLeisteWeg() { if (formLeisteEl) { formLeisteEl.remove(); formLeisteEl = null; formLeisteOffen = null; document.removeEventListener('pointerdown', formLeisteAussen, true); } }
 function formLeisteAussen(e) { if (formLeisteEl && formLeisteOffen && !formLeisteEl.contains(e.target)) { formLeisteOffen = null; formLeiste(); } } /* daneben tippen: Aufklappliste zu – die Leiste bleibt */
 function formLeiste() {
+  try { if (schwebeOffen.formen && schwebeOffen.formen.isConnected) { formLeisteWeg(); return; } } catch (e) {} /* Formen schwebend offen: keine zweite Leiste (try: beim Start gibt es schwebeOffen evtl. noch nicht) */
   if (!formLeisteEl) { formLeisteEl = h('div', { id: 'formLeiste' }); document.body.append(formLeisteEl); document.addEventListener('pointerdown', formLeisteAussen, true);
     const tb = $('toolbar').getBoundingClientRect(); formLeisteEl.style.top = 'auto'; formLeisteEl.style.bottom = (tb.top > innerHeight / 2 ? innerHeight - tb.top + 10 : 16) + 'px'; }
   /* Farbe: pastellgrau (CSS #formLeiste --fl-farbe) */
@@ -749,6 +770,7 @@ function formLeiste() {
   formLeisteEl.innerHTML = '';
   const griff = h('div', { class: 'fl-griff', title: 'Ziehen: Leiste verschieben' }, '⠿');
   const zeile = h('div', { class: 'fl-zeile' }, griff, knopf('form', '◇ Form'), knopf('linie', 'Linienart'), knopf('farbe', 'Farbe'), knopf('mass', '📏 Bemaßung'),
+    h('button', { class: 'fl-k fl-schwebe', title: 'Als Schwebemenü: bleibt offen und lässt sich verschieben – Punkte, Linien, Flächen, Linienart und Farbe mit einem Tipp wechseln', onclick: () => { formLeisteOffen = null; formLeisteWeg(); formSchwebe(); } }, '⧉ Schwebend'),
     h('button', { class: 'fl-k', title: 'Formenleiste schließen – zurück zum Stift', onclick: () => { formLeisteWeg(); setTool('stift'); } }, '✕'));
   formLeisteEl.append(h('div', { class: 'sl-reiter' }, '◇ Formen'), zeile);
   /* ⠿ verschieben – die Lage bleibt gespeichert */
@@ -784,7 +806,8 @@ const SCHNELL_TITEL = { werkzeuge: 'Messen und Rechnen', einfuegen: 'Einfügen',
 function schnellWeg() { if (schnellEl) { schnellEl.remove(); schnellEl = null; schnellOffen = null; document.removeEventListener('pointerdown', schnellAussen, true); } schnellArt = null; updateToolbar(); }
 function schnellAussen(e) { /* daneben tippen: Liste zu (der eigene Knopf schaltet selbst um) */
   if (!schnellEl || schnellEl.contains(e.target)) return; const b = $('t_' + schnellArt); if (b && b.contains(e.target)) return;
-  if (e.target.closest && e.target.closest('#pop, #modal, #toast')) return; schnellWeg(); }
+  if (e.target.closest && e.target.closest('#pop, #modal, #toast')) return; if (leisteFestAn() && !(e.target.closest && e.target.closest('#toolbar'))) return; schnellWeg(); }
+const leisteFestAn = () => !!(schnellArt && T.opts.leisteFest && T.opts.leisteFest[schnellArt]); /* 📌 fixierte Leiste bleibt offen */
 const leistenFavs = art => ((T.opts.leistenFav || {})[art] || []).slice();
 function favUmschalten(art, id) {
   const f = leistenFavs(art), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id);
@@ -822,13 +845,13 @@ function schnellZeichnen() {
   if (!schnellEl || !schnellArt) return;
   const art = schnellArt, tf = $('t_' + art), fb = tf && getComputedStyle(tf).getPropertyValue('--pastell').trim(); if (fb) schnellEl.style.setProperty('--fl-farbe', fb);
   const knopf = (inhalt, fn, titel, on) => h('button', { class: 'fl-k' + (on ? ' on' : ''), title: titel || '', onclick: fn }, ...[].concat(inhalt));
-  const aufrufen = it => () => { schnellWeg(); it.el.click(); }; /* gewählt: Liste zu */
+  const aufrufen = it => () => { if (!leisteFestAn()) schnellWeg(); it.el.click(); }; /* gewählt: Liste zu */
   const teile = [], auf = {}; /* auf: Inhalte der ▾ Aufklapplisten */
   const klapp = (key, label, inhalt, titel) => { auf[key] = inhalt; const b = knopf([h('span', {}, ...[].concat(label)), h('span', { class: 'fl-pf' }, ' ▾')], () => { schnellOffen = schnellOffen === key ? null : key; schnellZeichnen(); }, titel, schnellOffen === key); b.dataset.klapp = key; teile.push(b); };
   const neuZeichnen = () => setTimeout(schnellZeichnen, 60);
   if (art === 'hervor') { /* 🖍 alle Hilfen direkt – aktive sind markiert, nochmals antippen schaltet aus */
     const inh = hervorInhalt(neuZeichnen, true, neuZeichnen), reihe = inh.find(x => x && x.classList && x.classList.contains('row'));
-    for (const b of reihe ? [...reihe.querySelectorAll('button')] : []) { const t = b.querySelector('b'), hint = b.querySelector('span'); teile.push(knopf([h('span', {}, t ? t.textContent : b.textContent)], () => { schnellWeg(); b.click(); }, hint ? hint.textContent : '', b.classList.contains('on'))); }
+    for (const b of reihe ? [...reihe.querySelectorAll('button')] : []) { const t = b.querySelector('b'), hint = b.querySelector('span'); teile.push(knopf([h('span', {}, t ? t.textContent : b.textContent)], () => { if (!leisteFestAn()) schnellWeg(); b.click(); }, hint ? hint.textContent : '', b.classList.contains('on'))); }
   } else if (art === 'stift') { /* ✏️ Stiftart ▾ · Formerkennung · Doppeltipp ▾ · Effekt ▾ */
     const inh = stiftInhalt(neuZeichnen, true, () => setTimeout(schnellWeg, 60)), reihen = inh.filter(x => x && x.classList && x.classList.contains('row'));
     const [artReihe, formReihe, effReihe] = reihen, akt = artReihe && artReihe.querySelector('button.on');
@@ -889,7 +912,7 @@ function schnellZeichnen() {
       for (const el of r ? [...r.body.children] : []) {
         if (el.tagName === 'H3') { alle.push(h('div', { class: 'sl-gruppe' }, el.textContent)); continue; }
         for (const t of el.querySelectorAll ? el.querySelectorAll('.tile') : []) { const id = 'classroom:' + kachelName(t), an = fs.has(id);
-          alle.push(h('div', { class: 'sl-zeile2' }, h('button', { class: 'sl-eintrag', onclick: () => { schnellWeg(); t.click(); } }, kachelSymbol(t), h('span', {}, kachelName(t))),
+          alle.push(h('div', { class: 'sl-zeile2' }, h('button', { class: 'sl-eintrag', onclick: () => { if (!leisteFestAn()) schnellWeg(); t.click(); } }, kachelSymbol(t), h('span', {}, kachelName(t))),
             h('button', { class: 'sl-stern' + (an ? ' an' : ''), title: an ? 'Aus den Favoriten nehmen' : 'Zu den Favoriten', onclick: () => favUmschalten('classroom', id) }, an ? '★' : '☆'))); }
       }
       klapp('alle', '☰ Alle', alle, 'Alle Classroom-Werkzeuge – ☆ = in die Leiste');
@@ -897,6 +920,7 @@ function schnellZeichnen() {
   }
   /* schmale Liste: Titel · Einträge untereinander · ☰ Alle – ▾ klappt direkt darunter auf */
   const zeile = h('div', { class: 'fl-zeile' }, h('div', { class: 'sl-gruppe' }, SCHNELL_TITEL[art]), ...teile,
+    ['werkzeuge', 'classroom', 'hervor'].includes(art) ? knopf([h('span', {}, '📌 Fixieren')], () => { T.opts.leisteFest = { ...(T.opts.leisteFest || {}) }; if (T.opts.leisteFest[art]) delete T.opts.leisteFest[art]; else T.opts.leisteFest[art] = true; T.saveOpts(); schnellZeichnen(); }, 'Leiste bleibt offen – auch beim Zeichnen und nach der Auswahl eines Werkzeugs', !!(T.opts.leisteFest && T.opts.leisteFest[art])) : '',
     art === 'hervor' || art === 'stift' || art === 'werkzeuge' || art === 'classroom' || art === 'radierer' || art === 'wischen' ? '' : knopf([h('span', {}, art === 'einfuegen' ? '☰ Alle Vorlagen' : '☰ Alle')], /* Classroom: ☰ Alle ▾ als Liste; Werkzeuge: alles steht schon in der Liste */ () => { const a = art; schnellWeg(); alleSchwebend(a); }, 'Alles als Seitenleiste (⧉ = Schwebemenü) – dort mit ☆ Favoriten wählen'));
   const st = schnellEl.querySelector('.fl-zeile'), scroll = st ? st.scrollTop : 0;
   schnellEl.innerHTML = ''; schnellEl.append(zeile);
@@ -1687,7 +1711,7 @@ const EINF_TEILE = { // welche Vorlagen in welcher Kategorie stehen
   Belehrungen: [], /* wird in belehrungen_tafeln.js gefüllt (alle be_-Bausteine) */
   Wirtschaft: ['wi_maslow', 'wi_bedarf', 'wi_gueter', 'wi_prinzip', 'wi_kreislauf', 'wi_kreislauf2:offen', 'wi_kreislauf2:geschlossen', 'wi_kreislauf2:rechnen', 'wi_kreislauf2:rechnenleer', 'wi_markt', 'wi_haushalt'],
   Struktur: ['ablauf', 'mindmap', 'ms_mindmap', 'wortwolke', 'al_wortspeicher:wortarten', 'al_wortspeicher:begriffe', 'venn', 'tabelle', 'zuordnung', 'zeitstrahl'],
-  Mathe: ['koord', 'zahlenmauer', 'zahlenstrahl', 'zahlengerade','bruchkreis', 'bruchstreifen', 'bruchstuecke', 'bruchstrahl', 'bruchvorlage:erweitern', 'bruchvorlage:kuerzen', 'bruchvorlage:plus', 'bruchvorlage:minus', 'bruchvorlage:mal', 'bruchvorlage:geteilt', 'bruchpfeil', 'geoerkl', 'schraegerkl', 'dreieckerkl', 'rechnen', 'stellenwert', 'runden', 'runden:leer', 'hunderter', 'uhr', 'ma_prozent', 'ma_prozent:leer', 'ma_bdp', 'ma_bdp:leer', 'ma_baum'],
+  Mathe: ['koord', 'koord:positiv', 'zahlenmauer', 'zahlenstrahl', 'zahlengerade','bruchkreis', 'bruchstreifen', 'bruchstuecke', 'bruchstrahl', 'bruchvorlage:erweitern', 'bruchvorlage:kuerzen', 'bruchvorlage:plus', 'bruchvorlage:minus', 'bruchvorlage:mal', 'bruchvorlage:geteilt', 'bruchpfeil', 'geoerkl', 'schraegerkl', 'dreieckerkl', 'rechnen', 'stellenwert', 'runden', 'runden:leer', 'hunderter', 'uhr', 'ma_prozent', 'ma_prozent:leer', 'ma_bdp', 'ma_bdp:leer', 'ma_baum'],
   Körper: ['wuerfelnetz', 'faltnetz:wuerfel', 'koerpernetz:quader', 'faltnetz:quader', 'koerpernetz:prisma', 'faltnetz:prisma', 'koerpernetz:pyramide', 'faltnetz:pyramide',
     'koerpernetz:tetraeder', 'faltnetz:tetraeder', 'koerpernetz:zylinder', 'faltnetz:zylinder', 'koerpernetz:kegel', 'faltnetz:kegel', 'wuerfelgebaeude', 'wuerfel', 'quader', 'pyramide', 'prisma', 'zylinder', 'kegel', 'kugel'],
   Sprachen: ['vokabeln', 'satzbau', 'wortarten', 'silbenboegen', 'satzglieder',
@@ -2253,7 +2277,7 @@ function settingsDialog() {
   const BEREICHE = [
     ['stift', '✒ Stift & Schreiben', () => [
       h('label', { class: 'fld' }, 'Standard-Strichstärke des Stifts', h('select', { onchange: e => { o.stiftStaerke = +e.target.value; S.groesse.stift = o.stiftStaerke; T.saveOpts(); updateToolbar(); } },
-        ...[[2, 'S – fein'], [4, 'M – normal'], [8, 'L – kräftig'], [14, 'XL – sehr kräftig']].map(([v, l]) => h('option', { value: v, selected: (o.stiftStaerke || 4) === v }, l)))),
+        ...[[2, 'S – fein'], [4, 'M – normal'], [8, 'L – kräftig'], [14, 'XL – sehr kräftig']].map(([v, l]) => h('option', { value: v, selected: (o.stiftStaerke || 2) === v }, l)))),
       h('label', { class: 'fld' }, 'Druckstärke des Stifts', sel('druck', [['auto', 'automatisch (Druck oder Tempo)'], ['aus', 'aus – immer gleich dick']])),
       h('label', { class: 'fld' }, 'Stift-Reaktion beim Schreiben', h('select', { onchange: e => { o.stiftTempo = e.target.value; T.saveOpts(); } },
         ...[['schnell', '🏃 Schnell – Tinte direkt am Stift (Standard)'], ['vorhersage', '⚡ Sehr schnell – Tinte direkt am Stift, mit Vorhersage'], ['normal', '🐢 Ruhig – wie früher, Tinte folgt leicht verzögert']]
@@ -3173,7 +3197,7 @@ function persAnwenden(o) {
   } catch (e) {}
   T.saveOptsRoh(); persStill = false;
   if (T.setThema && T.opts.thema) T.setThema(T.opts.thema);
-  S.stiftArt = T.opts.stiftArt === 'kalli' ? 'kalli' : 'normal'; S.groesse.stift = T.opts.stiftStaerke || 4;
+  S.stiftArt = T.opts.stiftArt === 'kalli' ? 'kalli' : 'normal'; S.groesse.stift = T.opts.stiftStaerke || 2;
   if (S.board) { buildToolbar(); updateToolbar(); }
   seiteAnwenden(); T.paletteNeu && T.paletteNeu();
 }

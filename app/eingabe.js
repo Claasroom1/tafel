@@ -431,18 +431,18 @@ function ruled(P, ed) {
 function instAction(P, ih, wx, wy) {
   const I = ih.I;
   if (ih.part === 'close') return { up() { const i = S.inst.indexOf(I); if (i >= 0) S.inst.splice(i, 1); T.renderOver(); T.onInst && T.onInst(); } };
-  if (ih.part === 'gear') return { up(Q) { if (Math.hypot(Q.x - Q.sx, Q.y - Q.sy) >= 14) return; /* 🔒 Schloss antippen: Größe fixieren bzw. lösen (gilt auch für neu geöffnete Werkzeuge dieser Art) */
-    const fest = !(I.groesseFest || (I.groesseFest == null && T.opts.instFest && T.opts.instFest[I.kind]));
-    I.groesseFest = fest; T.opts.instFest = { ...(T.opts.instFest || {}) }; if (fest) T.opts.instFest[I.kind] = true; else delete T.opts.instFest[I.kind]; T.saveOpts && T.saveOpts();
-    T.renderOver(); T.toast && T.toast(fest ? '🔒 Größe fixiert – beim Drehen und Verschieben mit zwei Fingern bleibt sie gleich' : '🔓 Größe wieder frei – mit zwei Fingern aufziehen', 2200); } };
+  if (ih.part === 'magnet') return { up(Q) { if (Math.hypot(Q.x - Q.sx, Q.y - Q.sy) >= 14) return; /* 🧲 Magnet antippen: Fangen an/aus (gilt für diese Werkzeugart) */
+    T.opts.instFang = { ...(T.opts.instFang || {}) }; const an = !T.opts.instFang[I.kind]; if (an) T.opts.instFang[I.kind] = true; else delete T.opts.instFang[I.kind]; T.saveOpts && T.saveOpts(); if (an) instFangen(I);
+    T.renderOver(); T.toast && T.toast(an ? '🧲 Fangen an: Der Nullpunkt rastet an Ecken, Endpunkten und Kästchen ein.' : 'Fangen aus.', 2400); } };
+  if (ih.part === 'gear') return { up(Q) { if (Math.hypot(Q.x - Q.sx, Q.y - Q.sy) >= 14) return; instMenue(I, Q.x, Q.y); } }; /* ⚙ Zahnrad antippen: Menü mit Größe fixieren und Fangen */
   if (ih.part === 'kreis') return { up() { zirkelArc(I, I.a, I.a + 2 * PI, true); } };
   if (ih.part === 'move') {
     const x0 = I.x, y0 = I.y;
-    return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; T.renderOver(); } };
+    return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; instFangen(I); T.renderOver(); } };
   }
   if (ih.part === 'radius' && P.type === 'pen') ih = { ...ih, part: 'dreh' }; /* ✒ Stift an der Mine: zeichnet wie ein echter Zirkel (Radius bleibt) – Finger an der Mine verstellt den Radius */
   if (ih.part === 'radius') {
-    return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.r = Math.max(8, Math.round(Math.hypot(x - I.x, y - I.y) / 2) * 2); I.a = Math.atan2(y - I.y, x - I.x); T.renderOver(); } };
+    return { inst: I, move(Q) { let [x, y] = world(Q.x, Q.y); if (T.instFangAn && T.instFangAn(I)) [x, y] = fangPunkt(x, y); I.r = Math.max(8, Math.round(Math.hypot(x - I.x, y - I.y) / 2) * 2); I.a = Math.atan2(y - I.y, x - I.x); if (T.instFangAn && T.instFangAn(I)) { const sn = Math.round(I.a / (PI / 4)) * (PI / 4); if (Math.abs(I.a - sn) < 6 * PI / 180) I.a = sn; I.r = Math.max(8, Math.round(I.r / (T.CM / 10)) * (T.CM / 10)); } T.renderOver(); } };
   }
   if (ih.part === 'dreh') { // Zirkel drehen → Kreisbogen zeichnen
     const a0 = I.a, p0 = Math.atan2(wy - I.y, wx - I.x);
@@ -458,6 +458,8 @@ function instAction(P, ih, wx, wy) {
         const n = Math.ceil(Math.abs(d) / (PI / 180));
         for (let k = 1; k <= n; k++) live.p.push(pt(a0 + acc + d * k / n));
         acc += d; I.a = a0 + acc;
+        if (T.instFangAn && T.instFangAn(I)) { /* 🧲 Bogenende rastet bei 0°, 45°, 90° … ein */ let accE = acc; const e = a0 + acc, sn = Math.round(e / (PI / 4)) * (PI / 4); if (Math.abs(e - sn) < 6 * PI / 180) accE = sn - a0;
+          const n2 = Math.max(1, Math.ceil(Math.abs(accE) / (PI / 180))); live.p = []; for (let k = 0; k <= n2; k++) live.p.push(pt(a0 + accE * k / n2)); I.a = a0 + accE; }
         T.overlay.label = { x: I.x, y: I.y, t: Math.round(Math.abs(acc) * 180 / PI) + '°' };
         T.renderLive(); T.renderOver();
       },
@@ -481,7 +483,25 @@ function instAction(P, ih, wx, wy) {
   }
   // Körper verschieben
   const x0 = I.x, y0 = I.y;
-  return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; T.renderOver(); } };
+  return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; instFangen(I); T.renderOver(); } };
+}
+/* ⚙ Werkzeug-Menü: Größe fixieren (nicht beim Zirkel) und Fangen – gilt für diese Werkzeugart */
+function instMenue(I, x, y) {
+  let a = document.getElementById('instAnker'); if (!a) { a = T.h('div', { id: 'instAnker', style: { position: 'fixed', width: '1px', height: '1px', pointerEvents: 'none' } }); document.body.append(a); }
+  a.style.left = x + 'px'; a.style.top = y + 'px';
+  const zeig = () => {
+    const fest = !!(I.groesseFest || (I.groesseFest == null && T.opts.instFest && T.opts.instFest[I.kind])), fang = T.instFangAn(I);
+    const k = (an, txt, hint, fn) => T.h('button', { class: 'big' + (an ? ' on' : ''), title: hint, style: { width: '100%', justifyContent: 'flex-start', gap: '10px' }, onclick: () => { fn(); T.renderOver(); zeig(); } }, txt, T.h('small', { style: { marginLeft: 'auto', opacity: '.7' } }, an ? 'an' : 'aus'));
+    T.openPop(a, T.h('h4', {}, (T.INSTR[I.kind] || { name: 'Zirkel' }).name), T.h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '250px' } },
+      I.kind === 'zirkel' ? '' : k(fest, '🔒 Größe fixieren', 'Beim Drehen und Verschieben mit zwei Fingern bleibt die Größe gleich', () => { I.groesseFest = !fest; T.opts.instFest = { ...(T.opts.instFest || {}) }; if (!fest) T.opts.instFest[I.kind] = true; else delete T.opts.instFest[I.kind]; T.saveOpts && T.saveOpts(); }),
+      k(fang, '🧲 Fangen (einrasten)', 'Nullpunkt bzw. Zirkelnadel rastet an Ecken, Endpunkten und Kästchen ein', () => { T.opts.instFang = { ...(T.opts.instFang || {}) }; if (!fang) T.opts.instFang[I.kind] = true; else delete T.opts.instFang[I.kind]; T.saveOpts && T.saveOpts(); if (!fang) instFangen(I); })));
+  };
+  zeig();
+}
+/* 🧲 Nullpunkt des Werkzeugs (Lineal: 0 cm, Geodreieck und Winkelmesser: Mittelpunkt, Zirkel: Nadel) an Ecken, Endpunkten und Kästchen einrasten */
+function instFangen(I) {
+  if (!T.instFangAn || !T.instFangAn(I)) return; const NP = { lineal: [20, 0], geodreieck: [0, 0], winkelmesser: [0, 0] };
+  const [ax, ay] = I.kind === 'zirkel' ? [I.x, I.y] : T.toWorld(I, ...(NP[I.kind] || [0, 0])), [fx, fy] = fangPunkt(ax, ay); I.x += fx - ax; I.y += fy - ay;
 }
 function zirkelArc(I, a0, a1) {
   const n = 180, p = [];
@@ -500,7 +520,7 @@ function twoFingerInst(I, A, B) {
       const [x, y] = mid();
       I.a = T.snapAngle(a0 + ang() - g0); let k = s0 * dist() / d0; if (Math.abs(k - 1) < 0.06) k = 1; I.s = fest() ? s0 : T.clamp(k, 0.5, 4); /* 🔒 Größe fixiert: nur drehen und verschieben */
       const c = Math.cos(I.a), s = Math.sin(I.a);
-      I.x = x - (L[0] * c - L[1] * s) * I.s; I.y = y - (L[0] * s + L[1] * c) * I.s; T.renderOver();
+      I.x = x - (L[0] * c - L[1] * s) * I.s; I.y = y - (L[0] * s + L[1] * c) * I.s; instFangen(I); T.renderOver();
     },
     up(Q) { const other = Q === A ? B : A; other.h = idle(); }
   };
@@ -511,9 +531,9 @@ function pinch(A, B) {
   return {
     kind: 'gesture',
     move() {
-      if (T.ansichtFest && T.ansichtFest(false, 'pan')) return; const nurSchieben = T.ansichtFest && T.ansichtFest(false, 'zoom', true); /* nur Zoom gesperrt: zwei Finger verschieben */
+      const nurSchieben = T.ansichtFest && T.ansichtFest(false, 'zoom', true), nurZoomen = T.ansichtFest && T.ansichtFest(false, 'pan', true); if (nurSchieben && nurZoomen) { T.ansichtFest(); return; } /* nur Zoom gesperrt: zwei Finger verschieben – nur Verschieben gesperrt: zwei Finger zoomen um die Mitte beim Aufsetzen */
       const d = Math.hypot(B.x - A.x, B.y - A.y), c = [(A.x + B.x) / 2 - T.ox, (A.y + B.y) / 2];
-      v.z = nurSchieben ? z0 : T.clamp(z0 * d / d0, 0.03, 8); v.x = c[0] - w0[0] * v.z; v.y = c[1] - w0[1] * v.z;
+      v.z = nurSchieben ? z0 : T.clamp(z0 * d / d0, 0.03, 8); const cc = nurZoomen ? [c0[0], c0[1]] : c; v.x = cc[0] - w0[0] * v.z; v.y = cc[1] - w0[1] * v.z;
       T.render(); T.renderOver(); T.onZoom && T.onZoom();
     },
     up(Q) { const other = Q === A ? B : A; other.h = pan(other); }
@@ -582,6 +602,15 @@ function fangPunkt(x, y) {
 function shape(P, ax, ay) {
   if (/^verbinder/.test(S.form)) return verbinder(ax, ay);
   if (/^3d:/.test(S.form)) return koerperZiehen(ax, ay, S.form.slice(3), P);
+  if (S.form === 'punkt' || S.form === 'kreuz') { /* Punkte setzen: antippen, beim Ziehen wandert der Punkt mit */
+    const farbe = T.echteFarbe(S.farbe.stift), w = Math.max(S.form === 'punkt' ? 3.5 : 2.5, S.groesse.stift), q = (a, b) => [T.r1(a), T.r1(b), .5];
+    const bau = (x, y) => { if (S.fangen) [x, y] = fangPunkt(x, y); if (S.form === 'punkt') return [{ t: 's', m: 'line', g: 1, c: farbe, w, p: [q(x, y), q(x + 0.1, y)], pkt: 'beide', punkt: 1 }];
+      const r = Math.max(8, w * 2.2), g = T.uid(); return [{ t: 's', m: 'line', g: 1, c: farbe, w, p: [q(x - r, y - r), q(x + r, y + r)], grp: g, punkt: 1 }, { t: 's', m: 'line', g: 1, c: farbe, w, p: [q(x - r, y + r), q(x + r, y - r)], grp: g, punkt: 1 }]; };
+    let neu = bau(ax, ay); T.live = neu[0]; T.renderLive();
+    return { move(Q) { const [x, y] = world(Q.x, Q.y); neu = bau(x, y); T.live = neu[0]; T.renderLive(); },
+      up() { T.live = null; T.renderLive(); T.snap(); for (const it of neu) T.addItem(it); T.render(); T.renderOver(); if (!T.opts.formBleibt) zumStift(P, neu[0].id, true); }, /* weitere Punkte nur mit „Mehrere zeichnen“ */
+      cancel() { T.live = null; T.renderLive(); } };
+  }
   if (S.fangen) [ax, ay] = fangPunkt(ax, ay);
   const live = { t: 's', m: 'line', g: 1, c: T.echteFarbe(S.farbe.stift), w: S.groesse.stift, p: [], arrow: S.form === 'pfeil', ...fx(),
     ...(S.linienArt && S.linienArt !== 'voll' ? { ls: S.linienArt } : {}), ...((S.winkelZeigen != null ? S.winkelZeigen : !!T.opts.neuWinkel) && !/kreis|ellipse/.test(S.form) ? { wk: 1 } : {}) }; /* Linienart, 📐 Winkel anzeigen */
