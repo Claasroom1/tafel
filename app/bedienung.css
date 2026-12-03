@@ -342,3 +342,11 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 :root[data-bedien="dock"] #seitenPille .tool svg, :root[data-bedien="dock"] #seitenPille .nav-in svg { width: 20px; height: 20px; }
 @media (max-width: 1640px) {
   :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 58px) !important; } }
+/* iPad: Knöpfe im Dock richten sich nach der Beschriftung (breitere Systemschrift) – nichts läuft ineinander */
+:root[data-bedien="dock"] #toolbar .tool { width: auto !important; min-width: calc(var(--dk) * 1.08) !important; padding: 0 5px !important; }
+:root[data-bedien="dock"] #toolbar .tool > span { white-space: nowrap; letter-spacing: 0; }
+@media (max-width: 1020px) { :root[data-bedien="dock"] #toolbar .tool { min-width: 44px !important; padding: 0 2px !important; } }
+/* Pult links/rechts: das Seitenfeld steht unten neben dem Dock, solange Platz ist; Optionsleisten direkt über dem Dock */
+@media (min-width: 1100px) { :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) #seitenPille { bottom: 14px !important; } }
+@media (max-width: 1099px) { :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) #seitenPille { bottom: calc(var(--dockOben) + 4px) !important; }
+  :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 58px) !important; } }
