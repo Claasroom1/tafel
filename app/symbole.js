@@ -8,6 +8,7 @@ const P = T.SYM = {
   hoch2: '<path d="M5 15l7-7 7 7"/>',
   zoomaus: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/><path d="M8 10.500h5M10.500 8v5"/><path d="M3 3l18 18"/>', /* Zoom gesperrt: Lupe durchgestrichen */
   schiebaus: '<path d="M12 4v16M4 12h16"/><path d="M9.500 6.500L12 4l2.500 2.500M9.500 17.500L12 20l2.500-2.500M6.500 9.500L4 12l2.500 2.500M17.500 9.500L20 12l-2.500 2.500"/><path d="M3 3l18 18"/>', /* Verschieben gesperrt: Pfeile durchgestrichen */
+  labor: '<path d="M9 3h6"/><path d="M10 3v6l-5 9.300A1.600 1.600 0 0 0 6.400 21h11.200a1.600 1.600 0 0 0 1.400-2.700L14 9V3"/><path d="M7.300 14.800h9.400"/><circle cx="10.300" cy="17.400" r=".9"/><circle cx="13.600" cy="18.100" r=".6"/><circle cx="12.600" cy="16" r=".5"/><circle cx="14.200" cy="1.600" r=".5"/><circle cx="15.800" cy=".9" r=".35"/>', /* Labor: Erlenmeyerkolben wie das Symbol der Labor-App */
   ausgabe: '<path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/>', /* Teilen: Kästchen mit Pfeil nach oben */
   durch: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
   blitz: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',

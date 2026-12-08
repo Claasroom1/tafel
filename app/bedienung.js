@@ -34,7 +34,8 @@ function rahmen() {
   const voll = h('button', { class: 'tb', id: 'bVoll', title: 'Vollbild ein/aus (F11)', onclick: () => $('bFull').click() }, sym('vollbild'), h('span', { class: 'tbtxt' }, 'Vollbild'));
   const vollZeigen = () => { voll.style.display = $('bFull').style.display === 'none' ? 'none' : ''; voll.classList.toggle('on', !!document.fullscreenElement); };
   document.addEventListener('fullscreenchange', vollZeigen); new MutationObserver(vollZeigen).observe($('bFull'), { attributes: true, attributeFilter: ['style'] }); vollZeigen();
-  rechts.append($('stiftInfo'), suche, teilen, pr, voll, mehr);
+  const labor = h('button', { class: 'tb', id: 'bLabor', title: 'Digitales Labor öffnen – Versuche aus Physik, Chemie, Biologie und Technik (eigenes Fenster)', onclick: () => bd.laborOeffnen() }, sym('labor'), h('span', { class: 'tbtxt' }, 'Labor')); /* 🔬 Symbol der Labor-App */
+  rechts.append($('stiftInfo'), suche, labor, teilen, pr, voll, mehr);
   lager.append(beschr, vid, $('bSave'), $('bExport'), $('bAnim'), $('bThema'), $('bSettings'), $('bFull'));
   tb.innerHTML = ''; tb.append(links, h('span', { class: 'spacer' }), rechts, lager);
   document.body.append(h('div', { id: 'kontext' }), h('div', { id: 'seitenPille', class: 'tfeld' }), h('div', { id: 'zoomPille', class: 'tfeld' }), h('div', { id: 'film', class: 'tfeld' }));
@@ -227,6 +228,11 @@ bd.gruppieren = an => {
   T.render(); T.selMenueNeu && T.selMenueNeu(); T.renderOver(); T.changed && T.changed(); kSig = ''; bd.kontext();
   I().toast(an ? 'Gruppiert – wird jetzt immer zusammen gegriffen.' : 'Gruppe gelöst – Teile lassen sich wieder einzeln greifen.', 2000);
 };
+/* 🔬 Digitales Labor: lokal (Tafel vom PC gestartet) das Labor im Nachbarordner „Labor-App“, sonst die Online-Fassung */
+bd.laborOeffnen = () => {
+  const url = location.protocol === 'file:' ? new URL('../Labor-App/Labor.html', location.href).href : 'https://claasroom1.github.io/digitales_labor/Labor.html';
+  const w = window.open(url, '_blank'); if (!w) I().toast('Das Labor ließ sich nicht öffnen – bitte Pop-ups für die Tafel erlauben.', 3500);
+};
 /* Durchscheinen: Auswahl halb durchsichtig bzw. wieder deckend (feiner einstellbar unter Alle Einstellungen) */
 bd.durchAn = () => { const it = S.sel ? T.page().items.filter(i => S.sel.ids.has(i.id)) : []; return it.length > 0 && it.every(i => i.alpha != null && i.alpha < 1); };
 bd.durchUm = () => {
@@ -354,6 +360,7 @@ function baueIndex() {
   const F = (name, worte, fn) => dazu('Funktionen', name, worte, { run: fn });
   F('Neue Seite', 'seite hinzufügen', X.neueSeite); F('Hintergrund und Seiten', 'kariert liniert punkte noten schwarz grün inhaltsverzeichnis', X.seitenPop); F('Präsentieren', 'vollbild folien', () => $('bPraes').click()); F('Animation', 'effekt reihenfolge', () => $('bAnim').click());
   F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bPraes') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bTeilen'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
+  F('Digitales Labor öffnen', 'labor versuch versuche experiment physik chemie biologie technik simulation', () => bd.laborOeffnen());
   F('Einstellungen', 'stift finger board leiste pin ordner', () => X.settingsDialog()); F('Vollbild', 'ganzer bildschirm', () => $('bFull').click()); F('Dunkel oder hell', 'ansicht thema nacht', () => $('bThema').click()); F('Dock oder Randleiste wechseln', 'bedienung ansicht umschalten', () => bd.setBedienung(rand() ? 'dock' : 'rand')); F('Favoritenleiste', 'stifte', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette));
   F('Ansicht sperren oder lösen', 'zoom zoomen verschieben sperren fixieren festhalten schloss feststellen', () => setTimeout(() => bd.festUm($('navFest')), 80)); F('Seite leeren', 'wischen alles löschen', X.seiteLeeren); F('Meine Aufgaben', 'eigene aufgaben sammlung', () => { X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); }); if (T.hilfe) F('Hilfe und Lernvideos', 'anleitung', () => T.hilfe()); if (T.sicherungDialog) F('Sicherung', 'backup wiederherstellen', () => T.sicherungDialog()); if (T.hausaufgabenheft) F('Aufgaben und Notizen', 'heft', () => T.hausaufgabenheft());
   if (T.taschenrechner) F('Taschenrechner', 'rechner', () => T.taschenrechner());
@@ -386,6 +393,7 @@ bd.einfuegen = () => {
   const kopf = h('div', { class: 'ein-kopf' }, h('label', { class: 'ein-suchfeld' }, sym('suche'), feld), h('button', { class: 'ko' + (T.opts.einfOffen ? ' on' : ''), title: 'Nach dem Einfügen geöffnet lassen', onclick: e => { T.opts.einfOffen = !T.opts.einfOffen; T.saveOpts(); e.currentTarget.classList.toggle('on', T.opts.einfOffen); } }, sym('pin'), h('span', {}, 'Offen lassen')));
   if (g[0] === 'fav') normal.append(...favoriten().filter(Boolean)); else if (g[0] === 'zuletzt') normal.append(...zuletzt());
   else {
+    if (g[0] === 'nawi') normal.append(h('div', { class: 'row', style: { margin: '0 0 12px' } }, h('button', { class: 'big prim', title: 'Das Digitale Labor in einem eigenen Fenster öffnen: Versuche aus Physik, Chemie, Biologie und Technik', onclick: () => bd.laborOeffnen() }, sym('kolben'), 'Digitales Labor öffnen'))); /* 🔬 Link zum Labor */
     if (teile.length > 1) normal.append(h('div', { class: 'ein-teile' }, ...[['', 'Alles'], ...teile.map(t => [t, katName(t)])].map(([id, n]) => { const c = h('button', { class: 'chip' + (teil === id ? ' on' : ''), onclick: () => { teil = id; if (id && id[0] !== '+') { X.einfKat = id; letzteKat = id; } X.zeigeDock('einfuegen'); if (id === 'Arbeitsblaetter' && T.arbeitsblaetterFenster) T.arbeitsblaetterFenster(); } }, n); if (id && id[0] !== '+' && id !== teile.find(k => k[0] !== '+')) T.favStern('kat:' + id, c); return c; })));
     const zeig = teil ? [teil] : teile, abs = zeig.map(id => { const s = h('section', { 'data-kat': id }); if (!teil && zeig.length > 1) s.append(h('h3', {}, katName(id))); normal.append(s); return s; });
     const fuelle = i => { if (i >= zeig.length || (i && !normal.isConnected)) return; try { abs[i].append(...teilInhalt(zeig[i])); } catch (e) { console.warn(e); } if (i) sterne(abs[i]); setTimeout(() => fuelle(i + 1), 30); };
