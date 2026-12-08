@@ -436,7 +436,7 @@ T.BAUSTEINE = {
   loesung: { name: 'Lösung zum Antippen', gruppe: 'Werkzeug', def: { text: '', offen: false, size: 36 },
     felder: [{ k: 'text', l: 'Lösung', typ: 'text' }, { k: 'offen', l: 'aufgedeckt', typ: 'check' }],
     gen: (d, P) => {
-      const S0 = +d.size || 36, m = T.textMetrics({ text: d.text || ' ', size: S0, fett: true }), W = Math.max(m.w, S0 * 2.6), H = m.h, hell = P.ink === '#1a1a1a';
+      const S0 = +d.size || 36, m = T.textMetrics({ text: d.text || ' ', size: S0, fett: true }), W = Math.max(m.w, (() => { const c = T._mctx || (T._mctx = document.createElement('canvas').getContext('2d')); c.font = '700 ' + S0 + 'px Segoe UI, Arial, sans-serif'; return c.measureText(String(d.text || ' ')).width; })() + S0 * 0.5, S0 * 2.6), H = m.h, hell = P.ink === '#1a1a1a';
       const s = d.offen ? tx(S0 * 0.2, H / 2, d.text, hell ? '#2e7d32' : '#81c784', S0, 'start', 'font-weight="700"')
         : rc(2, 2, W - 4, H - 4, hell ? '#7a9a7c' : 'rgba(255,255,255,.45)', hell ? '#e3efe4' : 'rgba(255,255,255,.12)', 2, `rx="${f(S0 * 0.25)}" stroke-dasharray="6 5"`) + tx(W / 2, H / 2, '? Lösung', hell ? '#4e6e50' : '#cfe8d0', S0 * 0.62, 'middle', 'font-weight="600"');
       return { svg: doc(W, H, s), w: W, h: H };
