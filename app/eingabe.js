@@ -476,14 +476,14 @@ function instAction(P, ih, wx, wy) {
       move(Q) {
         if (!moved && Math.hypot(Q.x - Q.sx, Q.y - Q.sy) < 8) return; moved = true;
         const [x, y] = world(Q.x, Q.y), [cx, cy] = T.toWorld(I, D.center[0], D.center[1]);
-        T.setAngleAbout(I, T.snapAngle(Math.atan2(y - cy, x - cx) - off), D.center[0], D.center[1]); T.renderOver();
+        T.setAngleAbout(I, T.instWinkel(I, Math.atan2(y - cy, x - cx) - off), D.center[0], D.center[1]); T.instAnLinie(I); T.renderOver();
       },
       up() { if (!moved && T.angleDialog) T.angleDialog(I); }
     };
   }
   // Körper verschieben
   const x0 = I.x, y0 = I.y;
-  return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; instFangen(I); T.renderOver(); } };
+  return { inst: I, move(Q) { const [x, y] = world(Q.x, Q.y); I.x = x0 + x - wx; I.y = y0 + y - wy; instFangen(I); if (I.kind !== 'zirkel') { const [ox, oy] = T.toWorld(I, ...(T.INSTR[I.kind].center)); T.setAngleAbout(I, T.instWinkel(I, I.a), ...T.INSTR[I.kind].center); void ox; void oy; T.instAnLinie(I); } T.renderOver(); } };
 }
 /* ⚙ Werkzeug-Menü: Größe fixieren (nicht beim Zirkel) und Fangen – gilt für diese Werkzeugart */
 function instMenue(I, x, y) {
@@ -494,6 +494,7 @@ function instMenue(I, x, y) {
     const k = (an, txt, hint, fn) => T.h('button', { class: 'big' + (an ? ' on' : ''), title: hint, style: { width: '100%', justifyContent: 'flex-start', gap: '10px' }, onclick: () => { fn(); T.renderOver(); zeig(); } }, txt, T.h('small', { style: { marginLeft: 'auto', opacity: '.7' } }, an ? 'an' : 'aus'));
     T.openPop(a, T.h('h4', {}, (T.INSTR[I.kind] || { name: 'Zirkel' }).name), T.h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '250px' } },
       I.kind === 'zirkel' ? '' : k(fest, '🔒 Größe fixieren', 'Beim Drehen und Verschieben mit zwei Fingern bleibt die Größe gleich', () => { I.groesseFest = !fest; T.opts.instFest = { ...(T.opts.instFest || {}) }; if (!fest) T.opts.instFest[I.kind] = true; else delete T.opts.instFest[I.kind]; T.saveOpts && T.saveOpts(); }),
+      I.kind === 'zirkel' ? '' : k(T.instFeinAn(I), '🎚 Stufenlos drehen', 'Dreht ganz fein in Zehntelgrad statt in ganzen Grad – das Einrasten an Linien bleibt', () => { const an = !T.instFeinAn(I); T.opts.instFein = { ...(T.opts.instFein || {}) }; if (an) T.opts.instFein[I.kind] = true; else delete T.opts.instFein[I.kind]; I._aw = null; T.saveOpts && T.saveOpts(); }),
       k(fang, '🧲 Fangen (einrasten)', 'Nullpunkt bzw. Zirkelnadel rastet an Ecken, Endpunkten und Kästchen ein', () => { T.opts.instFang = { ...(T.opts.instFang || {}) }; if (!fang) T.opts.instFang[I.kind] = true; else delete T.opts.instFang[I.kind]; T.saveOpts && T.saveOpts(); if (!fang) instFangen(I); })));
   };
   zeig();
@@ -518,9 +519,9 @@ function twoFingerInst(I, A, B) {
     kind: 'gesture', inst: I,
     move() { // zwei Finger: drehen, verschieben und vergrößern/verkleinern
       const [x, y] = mid();
-      I.a = T.snapAngle(a0 + ang() - g0); let k = s0 * dist() / d0; if (Math.abs(k - 1) < 0.06) k = 1; I.s = fest() ? s0 : T.clamp(k, 0.5, 4); /* 🔒 Größe fixiert: nur drehen und verschieben */
+      I.a = T.instWinkel(I, a0 + ang() - g0); let k = s0 * dist() / d0; if (Math.abs(k - 1) < 0.06) k = 1; I.s = fest() ? s0 : T.clamp(k, 0.5, 4); /* 🔒 Größe fixiert: nur drehen und verschieben */
       const c = Math.cos(I.a), s = Math.sin(I.a);
-      I.x = x - (L[0] * c - L[1] * s) * I.s; I.y = y - (L[0] * s + L[1] * c) * I.s; instFangen(I); T.renderOver();
+      I.x = x - (L[0] * c - L[1] * s) * I.s; I.y = y - (L[0] * s + L[1] * c) * I.s; instFangen(I); T.instAnLinie(I); T.renderOver();
     },
     up(Q) { const other = Q === A ? B : A; other.h = idle(); }
   };

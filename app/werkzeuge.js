@@ -19,6 +19,24 @@ T.instFangAn = I => !!(T.opts.instFang && T.opts.instFang[I.kind]);
 T.snapAngle = a => { // auf ganze Grad, magnetisch bei 15°-Schritten
   let d = a * 180 / PI; const m = Math.round(d / 15) * 15; d = Math.abs(d - m) < 2.5 ? m : Math.round(d); return d * PI / 180;
 };
+T.linienNahe = I => { /* gerade Linien (Strecken, Formen) in der Nähe des Werkzeugs */
+  const out = [], D = T.INSTR[I.kind]; if (!D) return out; const [cx, cy] = T.toWorld(I, D.center[0], D.center[1]), R = 380 * (I.s || 1);
+  for (const it of T.page().items) { if (it.t !== 's' || !it.p || it.p.length < 2 || !(it.m === 'line' || it.p.length === 2)) continue; const P = it.p, n = it.closed ? P.length : P.length - 1; if (n > 16) continue;
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 30 || T.distSeg(cx, cy, a[0], a[1], b[0], b[1]) > R) continue; out.push({ a, b, w: Math.atan2(b[1] - a[1], b[0] - a[0]) }); } }
+  return out; };
+T.instWinkel = (I, roh) => { /* Drehwinkel: an Linien parallel/senkrecht einrasten, sonst ganze Grad mit etwas Spiel gegen Zittern */
+  I._linie = null; let best = null;
+  for (const l of T.linienNahe(I)) for (let k = 0; k < 4; k++) { const z = l.w + k * PI / 2; let d = roh - z; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 4 * PI / 180 && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, l, senk: k % 2 === 1 }; }
+  if (best) { I._linie = best; I._aw = null; return roh - best.d; }
+  if (T.instFeinAn(I)) { let a = Math.round(roh * 1800 / PI) * PI / 1800; if (I._aw != null) { let d = roh - I._aw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.12 * PI / 180) a = I._aw; } I._aw = a; return a; } /* stufenlos: Zehntelgrad, kleines Spiel gegen Zittern */
+  let a = T.snapAngle(roh); if (I._aw != null) { let d = roh - I._aw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.8 * PI / 180) a = I._aw; } I._aw = a; return a; };
+T.instAnLinie = I => { /* eingerastet: Kante genau auf die Linie (parallel) bzw. Mittellinie des Geodreiecks auf die Linie (senkrecht) */
+  const L = I._linie; if (!L || (I.kind !== 'geodreieck' && I.kind !== 'lineal')) return; const k = I.s || 1, pa = T.toLocal(I, L.l.a[0], L.l.a[1]), pb = T.toLocal(I, L.l.b[0], L.l.b[1]);
+  const schiebe = (lx, ly) => { const [x1, y1] = T.toWorld(I, lx, ly), [x0, y0] = T.toWorld(I, 0, 0); I.x += x1 - x0; I.y += y1 - y0; };
+  if (!L.senk) { const y = (pa[1] + pb[1]) / 2, kanten = I.kind === 'lineal' ? [0, 100] : [0]; for (const e of kanten) if (Math.abs(y - e) * k < 14) { schiebe(0, y - e); return; } }
+  else if (I.kind === 'geodreieck') { const x = (pa[0] + pb[0]) / 2; if (Math.abs(x) * k < 14) schiebe(x, 0); } };
+T.instFeinAn = I => !!(T.opts.instFein && T.opts.instFein[I.kind]);
+const degText1 = a => { let d = Math.round(a * 1800 / PI) / 10 % 360; if (d < 0) d += 360; return d.toFixed(1).replace('.', ',') + '°'; };
 const degText = a => { let d = Math.round(a * 180 / PI) % 360; if (d < 0) d += 360; return d + '°'; };
 
 const LL = 30 * CM + 40, LH = 100, GR = 8 * CM, WR = 8 * CM;
@@ -159,7 +177,7 @@ function drawInstrument(ctx, I, px) {
   btn(D.knob, 'rgba(30,111,217,.9)', '↻'); btn(D.close, 'rgba(200,50,50,.85)', '×');
   if (D.gear) { btn(D.gear, 'rgba(70,80,100,.85)', '⚙'); T.instAbzeichen(ctx, D.gear, hr, [fest ? '🔒' : '', T.instFangAn(I) ? '🧲' : '']); } /* ⚙ Werkzeug-Zahnrad: Größe fixieren und Fangen – aktive Optionen klein daneben */
   ctx.font = `600 ${15 * px}px Segoe UI`; ctx.fillStyle = '#123'; ctx.textAlign = 'center';
-  ctx.fillText(degText(-I.a) + (k !== 1 ? '  ·  ' + Math.round(k * 100) + ' %' : '') + (fest ? '  🔒' : ''), D.knob[0], D.knob[1] + hr + 14 * px);
+  ctx.fillText((T.instFeinAn(I) ? degText1 : degText)(-I.a) + (I._linie ? (I._linie.senk ? '  ⊥ Linie' : '  ∥ Linie') : '') + (k !== 1 ? '  ·  ' + Math.round(k * 100) + ' %' : '') + (fest ? '  🔒' : ''), D.knob[0], D.knob[1] + hr + 14 * px);
   ctx.restore();
 }
 
