@@ -175,6 +175,7 @@ function choose(P, e, wx, wy) {
           const nd = Bt.ziehen({ ...Bt.def, ...cur.d }, griff.id, (ax + cur.w / 2) / k, (ay + cur.h / 2) / k, !!ende); if (!nd) return;
           if (!bewegt) { T.snap(); bewegt = true; } const g = T.genObj(cur.k, nd, false); T.replaceItem({ ...cur, d: nd, w: g.w * k, h: g.h * k }); T.render(); };
         return { kind: 'move', greift: true, move(Q) { setze(Q, false); }, up(Q) { setze(Q, true); if (bewegt) T.changed && T.changed(); }, cancel() {} }; } } }
+  if (nurSchreiben && S.tool === 'stift' && T.stiftKnopf) { const kn = T.stiftKnopf(P, S.tool !== 'radierer' && topObjAt(wx, wy), wx, wy, () => { if (S.sel) { S.sel = null; T.renderOver(); } return werkzeug(P, e, wx, wy); }); if (kn) return kn; }
   if (nurSchreiben && S.sel) { const eh = eckHit(wx, wy); if (eh) return eh(P); } /* gewählte Form: Ecke auch mit dem Stift ziehen */
   if (nurSchreiben) { if (S.sel) { S.sel = null; T.renderOver(); } return werkzeug(P, e, wx, wy); }
   // Lernuhr: Zeiger anfassen und drehen – auch wenn die Uhr gerade ausgewählt ist

@@ -194,6 +194,7 @@ Die Windows-Version (Ordner `Tafel-App` mit `Tafel.html`) bleibt unverändert nu
 | Eingabe | macht … |
 |---|---|
 | **Stift** | schreiben, zeichnen, markieren – auch über Lösungen, Uhren und Kärtchen hinweg (dort löst er nichts aus) |
+| **Stift in Vorlagen** | kurz **antippen** bedient die kleinen Knöpfe einer Vorlage (↻ umdrehen, Lösung, 😊 😐 😟, Häkchen) – wer zieht, schreibt auch dort. **Karten zum Umdrehen** (🃏 Lernkarten, 🔁 Karteikarten): jede Seite behält ihre eigene Handschrift |
 | **1 Finger auf freier Fläche** | Tafel verschieben; Menüs und Knöpfe bedienen, Elemente antippen (Lösung aufdecken, Uhrzeiger drehen, Übungskärtchen ziehen …) |
 | **Element antippen** | auswählen – es erscheinen die Griffe **✥ verschieben** (oben links), **⤡ Größe** (unten rechts), **↻ drehen** (oben) und das Menü (Fixieren, Deckkraft, Animation, Duplizieren, Löschen …). Zweimal schnell antippen = bearbeiten. |
 | **Element mit dem Finger ziehen** | **greift das Element direkt** und verschiebt es (Bilder, Bausteine, Texte, Formen) – das Werkzeug (z. B. Stift) bleibt eingestellt |
