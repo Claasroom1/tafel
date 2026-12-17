@@ -12,6 +12,8 @@ bd.leistenSymbole = sv => ({ stift: sv(P.stift), feder: sv(P.feder), marker: sv(
   geodreieck: sv(P.geodreieck), einfuegen: sv(P.plus), classroom: sv(P.klasse), undo: sv(P.zurueck), redo: sv(P.vor), wischen: sv(P.besen), aufgaben: sv(P.rechnen), favoriten: sv(P.stern), links: sv(P.links), rechts: sv(P.rechts), plus: sv(P.plus) });
 const sym = (n, cls) => h('span', { class: 'sy' + (cls ? ' ' + cls : ''), html: T.symSvg(n) });
 bd.sym = sym;
+/* Menü-Kachel: Symbol, fetter Titel, kurze Unterzeile (Präsentieren, Video) */
+bd.kachel = (n, titel, unter, fn, cls) => h('button', { class: 'pm-k' + (cls ? ' ' + cls : ''), onclick: fn }, sym(n, 'pm-sy'), h('span', { class: 'pm-t' }, h('b', {}, titel), unter ? h('small', {}, unter) : ''));
 
 /* ---------- Rahmen: Kopf links/rechts, Optionsleiste, Seiten ---------- */
 let gebaut = false;
@@ -25,18 +27,16 @@ function rahmen() {
   const suche = h('button', { class: 'tb', id: 'bSuche', title: 'Suchen: Vorlagen, Erklärungen, Aufgaben, Werkzeuge, Einstellungen (Strg+K)', onclick: () => bd.suche() }, sym('suche'), h('span', { class: 'tbtxt' }, 'Suchen'));
   const pr = $('bPraes'); pr.innerHTML = ''; pr.append(sym('play'), h('span', { class: 'tbtxt' }, 'Präsentieren'));
   const mehr = h('button', { class: 'tb', id: 'bMehr', title: 'Einstellungen: Ansicht, Bedienung, Hilfe', onclick: e => bd.mehr(e.currentTarget) }, sym('mehr'));
-  const vid = $('bVideo'); vid.innerHTML = ''; vid.append(sym('kamera'), h('span', { class: 'tbtxt' }, 'Video'));
+  /* Video und Aufnahme: eigenes Menü direkt neben Präsentieren */
+  const vid = $('bVideo'); vid.innerHTML = ''; vid.append(sym('kamera'), h('span', { class: 'tbtxt' }, 'Video')); vid.className = 'tb'; vid.title = 'Video: Tafel aufnehmen, Stop-Motion, Video abspielen, Kamera live';
   const teilen = h('button', { class: 'tb', id: 'bTeilen', title: 'Import / Export: Bild, PDF, Tafel-Datei, PowerPoint …', onclick: e => I().exportPop(e.currentTarget) }, sym('ausgabe'), h('span', { class: 'tbtxt' }, 'Import / Export'));
-  /* Video und Aufnahme stehen im Präsentieren-Menü */
-  pr.addEventListener('click', () => setTimeout(() => { const p = $('pop'); if (!p || p.style.display === 'none' || p.querySelector('.vid-wahl') || !/Präsentieren/.test((p.querySelector('h4') || {}).textContent || '')) return;
-    p.append(h('h4', { style: { marginTop: '6px' } }, 'Video'), h('div', { class: 'row vid-wahl' }, h('button', { class: 'big', title: 'Video einbinden, Bildschirm oder Kamera aufnehmen', onclick: () => { T.closePops(); vid.onclick({ currentTarget: pr }); } }, sym('kamera'), 'Video und Aufnahme'))); }, 0));
   /* Vollbild direkt erreichbar (fehlt dort, wo der Browser kein Vollbild kann – dann ist auch der alte Knopf ausgeblendet) */
   const voll = h('button', { class: 'tb', id: 'bVoll', title: 'Vollbild ein/aus (F11)', onclick: () => $('bFull').click() }, sym('vollbild'), h('span', { class: 'tbtxt' }, 'Vollbild'));
   const vollZeigen = () => { voll.style.display = $('bFull').style.display === 'none' ? 'none' : ''; voll.classList.toggle('on', !!document.fullscreenElement); };
   document.addEventListener('fullscreenchange', vollZeigen); new MutationObserver(vollZeigen).observe($('bFull'), { attributes: true, attributeFilter: ['style'] }); vollZeigen();
   const labor = h('button', { class: 'tb', id: 'bLabor', title: 'Digitales Labor öffnen – Versuche aus Physik, Chemie, Biologie und Technik (eigenes Fenster)', onclick: () => bd.laborOeffnen() }, sym('labor'), h('span', { class: 'tbtxt' }, 'Labor')); /* 🔬 Symbol der Labor-App */
-  rechts.append($('stiftInfo'), suche, labor, teilen, pr, voll, mehr);
-  lager.append(beschr, vid, $('bSave'), $('bExport'), $('bAnim'), $('bThema'), $('bSettings'), $('bFull'));
+  rechts.append($('stiftInfo'), suche, labor, teilen, pr, vid, voll, mehr);
+  lager.append(beschr, $('bSave'), $('bExport'), $('bAnim'), $('bThema'), $('bSettings'), $('bFull'));
   tb.innerHTML = ''; tb.append(links, h('span', { class: 'spacer' }), rechts, lager);
   document.body.append(h('div', { id: 'kontext' }), h('div', { id: 'seitenPille', class: 'tfeld' }), h('div', { id: 'zoomPille', class: 'tfeld' }), h('div', { id: 'film', class: 'tfeld' }));
   $('nav').append(h('button', { id: 'navFest', onclick: e => bd.festUm(e.currentTarget) }));
@@ -255,7 +255,8 @@ bd.dockSchwebt = () => true;
 /* ---------- Einfügen: Gruppen, Teile, Favoriten, Zuletzt, Suche ---------- */
 const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt', 'uhr', []], ['mein', 'Meine Sachen', 'ordner', ['Vorlagen', 'Arbeitsblaetter']], ['medien', 'Bild, PDF, Text', 'bild', ['Medien', 'Emojis']],
   ['mathe', 'Mathe', 'rechnen', ['Mathe', '+erkl', '+mathe', 'Körper', 'Formeln', 'Geld']], ['sprache', 'Sprachen', 'sprache', ['Sprachen', '+englisch']], ['nawi', 'NaWi und Technik', 'kolben', ['NaWi', '+nawi', 'Skelette', 'Technik']],
-  ['welt', 'Gesellschaft', 'welt', ['Gesellschaft', 'Karten', 'Wirtschaft', 'Religion']], ['kunst', 'Musik, Kunst, Sport', 'palette', ['Musik', 'Kunst', 'Sport']], ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
+  ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
+  ['musik', 'Musik', 'note', ['Musik']], ['kunst', 'Kunst', 'palette', ['Kunst']], ['sport', 'Sport', 'ball', ['Sport']], /* Fächer wieder einzeln, jedes mit ☆ */ ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
   ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
 const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben' };
 let gruppe = 'mathe', teil = '', letzteKat = null;
@@ -359,7 +360,7 @@ function baueIndex() {
   for (const b of h('div', {}, ...X.hervorInhalt(() => {}, true, () => {})).querySelectorAll('button')) dazu('Zeigen', ohneEmoji(b.querySelector('b').textContent), 'hervorheben ' + b.textContent, { run: () => b.click() });
   const F = (name, worte, fn) => dazu('Funktionen', name, worte, { run: fn });
   F('Neue Seite', 'seite hinzufügen', X.neueSeite); F('Hintergrund und Seiten', 'kariert liniert punkte noten schwarz grün inhaltsverzeichnis', X.seitenPop); F('Präsentieren', 'vollbild folien', () => $('bPraes').click()); F('Animation', 'effekt reihenfolge', () => $('bAnim').click());
-  F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bPraes') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bTeilen'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
+  F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bVideo') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bTeilen'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
   F('Digitales Labor öffnen', 'labor versuch versuche experiment physik chemie biologie technik simulation', () => bd.laborOeffnen());
   F('Einstellungen', 'stift finger board leiste pin ordner', () => X.settingsDialog()); F('Vollbild', 'ganzer bildschirm', () => $('bFull').click()); F('Dunkel oder hell', 'ansicht thema nacht', () => $('bThema').click()); F('Dock oder Randleiste wechseln', 'bedienung ansicht umschalten', () => bd.setBedienung(rand() ? 'dock' : 'rand')); F('Favoritenleiste', 'stifte', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette));
   F('Ansicht sperren oder lösen', 'zoom zoomen verschieben sperren fixieren festhalten schloss feststellen', () => setTimeout(() => bd.festUm($('navFest')), 80)); F('Seite leeren', 'wischen alles löschen', X.seiteLeeren); F('Meine Aufgaben', 'eigene aufgaben sammlung', () => { X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); }); if (T.hilfe) F('Hilfe und Lernvideos', 'anleitung', () => T.hilfe()); if (T.sicherungDialog) F('Sicherung', 'backup wiederherstellen', () => T.sicherungDialog()); if (T.hausaufgabenheft) F('Aufgaben und Notizen', 'heft', () => T.hausaufgabenheft());
@@ -435,7 +436,7 @@ bd.startFertig = A => {
       erg.style.display = ''; erg.innerHTML = ''; erg.append(...(t.length ? t.map(x => h('button', { class: 'st-tr', onclick: async () => { if (S.board && !await I().tafelSichern()) return; try { const r = await T.ablage.read(x.wer, x.f, x.b.name); I().ladeTafel(r.board, r.file); } catch (e) { I().toast('Öffnen fehlgeschlagen: ' + e.message, 4000); } } }, h('b', {}, x.b.titel), h('span', {}, [x.kl || 'ohne Klasse', x.f, (x.b.datum || '').split('-').reverse().join('.')].join(' · ')))) : [h('p', { class: 'hint' }, 'Keine Tafel gefunden.')])); }, 200); } });
     const sp = kopf.querySelector('.spacer'), box = h('label', { class: 'st-suche' }, sym('suche'), inp); if (sp) sp.before(box); else kopf.append(box);
   }
-  kopf.append(h('button', { class: 'big bd-knopf', title: 'Bedienung umschalten: Dock oder Randleiste', onclick: e => { const el = e.currentTarget; I().openPop(el, h('h4', {}, 'Bedienung'), bd.bedienWahl()); } }, sym('wechsel'), rand() ? 'Randleiste' : 'Dock'));
+  /* kein Dock/Randleiste-Knopf auf der Startseite – umschalten an der Tafel unter ⋯ › Bedienung */
 };
 
 /* ---------- Daten der bisherigen Tafel-App übernehmen (nur lesend) ---------- */

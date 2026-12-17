@@ -350,3 +350,19 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 @media (min-width: 1100px) { :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) #seitenPille { bottom: 14px !important; } }
 @media (max-width: 1099px) { :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) #seitenPille { bottom: calc(var(--dockOben) + 4px) !important; }
   :root[data-bedien="dock"] body:is(.seite-links, .seite-rechts):not(.leisteOben) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 58px) !important; } }
+/* Präsentieren und Video: übersichtliche Kacheln (Symbol, Titel, kurze Unterzeile) */
+.pm { display: flex; flex-direction: column; gap: 4px; width: 290px; max-width: calc(100vw - 40px); }
+.pm h4 { margin: 0 0 4px !important; }
+.pm-ab { font-size: 12px; font-weight: 600; color: var(--muted); margin: 8px 4px 0; }
+.pm-k { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--r2, 10px); background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.pm-k:hover { background: var(--surface2); }
+.pm-k .pm-sy { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); }
+.pm-k .pm-sy svg { width: 18px; height: 18px; }
+.pm-t { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.pm-t b { font-weight: 600; font-size: 15px; } .pm-t small { color: var(--muted); font-size: 12.5px; }
+.pm-k.prim { background: var(--acc); color: var(--acc-ct); } .pm-k.prim .pm-sy { background: rgba(0,0,0,.12); } .pm-k.prim small { color: inherit; opacity: .8; }
+.pm-k.on { border-color: var(--acc); } .pm-k.pm-rot .pm-sy { color: #e5484d; }
+.pm-trenn { height: 1px; background: var(--line); margin: 4px 2px; }
+.pm-hint { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
+.pm-ton { display: flex; align-items: center; gap: 8px; padding: 2px 10px 2px 56px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.pm-ton input { width: 20px; height: 20px; margin: 0; } .pm-ton .pm-sy svg { width: 16px; height: 16px; }

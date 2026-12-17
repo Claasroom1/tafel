@@ -220,12 +220,13 @@ if (pk) pk.addEventListener('click', () => {
   if (!S.board) return; if (zeigen) { beenden(); return; }
   /* ▶ Präsentieren und ✨ Animation in einem Knopf */
   /* „Von Seite 1“ = vom Anfang der Tafel · „Ab Seite x“ = ab der Seite, auf der man gerade ist (auf Seite 1 dasselbe – dann nur ein Knopf) */
-  T.openPop(pk, h('h4', {}, '▶ Präsentieren'), h('div', { class: 'row' },
-    h('button', { class: 'big prim', title: 'Vom Anfang der Tafel', onclick: () => starten(0) }, S.page ? '▶ Von Anfang (Seite 1)' : '▶ Präsentation starten'),
-    S.page ? h('button', { class: 'big', title: 'Ab der Seite, auf der Sie gerade sind', onclick: () => starten() }, '▶ Ab aktueller Seite') : ''),
-    h('h4', { style: { marginTop: '6px' } }, 'Vorbereiten'),
-    h('div', { class: 'row' }, h('button', { class: 'big', title: 'Effekte, Start (Klick/Zeit) und Reihenfolge der Seite – Bereich rechts ein-/ausblenden', onclick: () => { T.closePops(); bereich(); } }, '✨ Animationen bearbeiten')),
-    h('p', { class: 'hint', style: { maxWidth: '380px' } }, 'Weiter mit → , Leertaste, Enter oder dem Präsentations-Klicker. Esc beendet.'));
+  const K = T.bd.kachel;
+  T.openPop(pk, h('div', { class: 'pm' }, h('h4', {}, 'Präsentieren'),
+    K('play', S.page ? 'Von Anfang' : 'Präsentation starten', 'ab Seite 1', () => starten(0), 'prim'),
+    S.page ? K('play', 'Ab hier', 'ab Seite ' + (S.page + 1), () => starten()) : '',
+    h('div', { class: 'pm-trenn' }),
+    K('zauber', 'Animationen bearbeiten', 'Effekte und Reihenfolge dieser Seite', () => { T.closePops(); bereich(); }),
+    h('p', { class: 'pm-hint' }, 'Weiter: → · Leertaste · Klicker  ·  Beenden: Esc')));
 });
 T.praesentation = () => bereich(true);
 T.aufPop = () => bereich(true); // ✨ Aufdecken in der Auswahl-Leiste öffnet den Animationsbereich

@@ -9,7 +9,7 @@ Es gibt zwei Bedienungen. Sie unterscheiden sich nur in der Anordnung und im Aus
 - **Dock:** Leiste unten in der Mitte, Optionen des gewählten Werkzeugs darüber, Einfügen kommt von unten.
 - **Randleiste:** Leiste am linken oder rechten Rand, Optionen daneben, alle Seiten als Vorschau am anderen Rand.
 
-**Umschalten:** auf der Startseite oben rechts, an der Tafel über **⋯ Mehr › Bedienung** oder in **Einstellungen › Leiste & Favoriten**. Dort lässt sich auch „Dock oben“ oder „Randleiste rechts“ wählen.
+**Umschalten:** an der Tafel über **⋯ Mehr › Bedienung** oder in **Einstellungen › Leiste & Favoriten**. Dort lässt sich auch „Dock oben“ oder „Randleiste rechts“ wählen.
 
 ## Wo finde ich was?
 

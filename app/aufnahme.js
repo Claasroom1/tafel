@@ -330,21 +330,23 @@ function videoPop(el) {
   const tonK = h('label', { class: 'big', style: { display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }, title: 'Beim Video auch den Ton (Mikrofon) aufnehmen' },
     h('input', { type: 'checkbox', checked: !!T.opts.aufTon, style: { width: '24px', height: '24px' }, onchange: e => { T.opts.aufTon = e.target.checked; T.saveOpts(); } }), '🎙 Mit Ton (Mikrofon)');
   const kameraAn = T.kameraAn && T.kameraAn();
-  T.openPop(el,
-    h('h4', {}, 'Aufnehmen (nur die Tafel)'), spalte(
-      rec ? h('button', { class: 'big warn', onclick: zu(() => videoStopp(true)) }, '⏹ Aufnahme beenden')
-        : bereit ? h('button', { class: 'big', onclick: zu(() => { bereit = false; aufnahmeBeginnen(); }) }, h('span', { style: { color: '#e5484d' } }, '⏺'), ' Aufnahme starten')
-        : h('button', { class: 'big', title: 'Alles, was an der Tafel passiert, wird als Video aufgenommen – ohne Menüs', onclick: zu(videoStart) }, h('span', { style: { color: '#e5484d' } }, '⏺'), ' Anschrieb als Video'),
-      sm ? h('button', { class: 'big warn', onclick: zu(smEnde) }, '✕ Stop-Motion beenden')
-        : h('button', { class: 'big', title: 'Einzelbilder des Anschriebs sammeln, Übergänge wählen, daraus ein Video machen', onclick: zu(smStart) }, '🎞 Stop-Motion'),
-      tonK),
-    h('h4', { style: { marginTop: '14px' } }, 'Abspielen'), spalte(
-      h('button', { class: 'big', title: 'Video-Datei (mp4, webm …) vom Rechner oder Stick', onclick: zu(videoDatei) }, '📁 Video-Datei öffnen'),
-      h('button', { class: 'big', title: 'YouTube, Vimeo oder Link zu einer Video-Datei', onclick: zu(videoLink) }, '🔗 YouTube / Link')),
-    h('h4', { style: { marginTop: '14px' } }, 'Live hinter der Tafel'), spalte(
-      h('button', { class: 'big' + (kameraAn ? ' on' : ''), title: 'Webcam oder Dokumentenkamera live hinter der Tafel – darauf schreiben, festhalten', onclick: zu(() => T.kamera && T.kamera('kamera')) }, '📷 Kamera / Dokumentenkamera'),
-      navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !T.istIpad ? h('button', { class: 'big', title: 'Ein anderes Fenster (z. B. digitales Schulbuch, PDF) live hinter der Tafel', onclick: zu(() => T.kamera && T.kamera('fenster')) }, '🖥 Fenster als Hintergrund') : '', /* Tablet: geht dort nicht – nicht anbieten */
-      kameraAn || hgAktiv ? h('button', { class: 'big warn', onclick: zu(() => { if (kameraAn) T.kameraAus(); hgAus(); }) }, '✕ Live-Bild aus') : ''));
+  const K = T.bd.kachel, rot = 'pm-rot';
+  const ton = h('label', { class: 'pm-ton', title: 'Beim Video auch den Ton (Mikrofon) aufnehmen' },
+    h('input', { type: 'checkbox', checked: !!T.opts.aufTon, onchange: e => { T.opts.aufTon = e.target.checked; T.saveOpts(); } }), h('span', { class: 'pm-sy', html: T.symSvg('mikro') }), 'mit Ton');
+  T.openPop(el, h('div', { class: 'pm' }, h('h4', {}, 'Video'),
+    h('div', { class: 'pm-ab' }, 'Aufnehmen'),
+    rec ? K('stopp', 'Aufnahme beenden', 'Video speichern', zu(() => videoStopp(true)), rot)
+      : bereit ? K('kamera', 'Aufnahme starten', 'jetzt geht es los', zu(() => { bereit = false; aufnahmeBeginnen(); }), rot)
+      : K('kamera', 'Tafel aufnehmen', 'Anschrieb als Video – ohne Menüs', zu(videoStart)),
+    sm ? K('x', 'Stop-Motion beenden', '', zu(smEnde), rot) : K('karten', 'Stop-Motion', 'Einzelbilder sammeln, daraus ein Video', zu(smStart)),
+    ton,
+    h('div', { class: 'pm-ab' }, 'Abspielen'),
+    K('ordner', 'Video-Datei', 'mp4, webm … vom Rechner oder Stick', zu(videoDatei)),
+    K('kette', 'YouTube / Link', 'YouTube, Vimeo oder Link', zu(videoLink)),
+    h('div', { class: 'pm-ab' }, 'Live hinter der Tafel'),
+    K('kamera', 'Kamera / Dokumentenkamera', 'live darauf schreiben', zu(() => T.kamera && T.kamera('kamera')), kameraAn ? 'on' : ''),
+    navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !T.istIpad ? K('fenster', 'Fenster als Hintergrund', 'z. B. Schulbuch oder PDF', zu(() => T.kamera && T.kamera('fenster'))) : '',
+    kameraAn || hgAktiv ? K('x', 'Live-Bild aus', '', zu(() => { if (kameraAn) T.kameraAus(); hgAus(); }), rot) : ''));
 }
 const vk = document.getElementById('bVideo'); if (vk) vk.onclick = e => videoPop(e.currentTarget);
 T.aufnahme = { videoStart, smStart, tafelBild, linkQuelle };
