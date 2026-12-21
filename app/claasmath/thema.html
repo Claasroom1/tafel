@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Erklären und Üben – Claasmath</title>
+<link rel="stylesheet" href="lernen.css"><link rel="stylesheet" href="seite.css">
+</head>
+<body>
+<div id="seite"></div>
+<script src="escape.js"></script><script src="lernen.js"></script><script src="themen-rechnen.js"></script><script src="themen-brueche.js"></script><script src="themen-geometrie.js"></script><script src="themen-koerper.js"></script><script src="seite.js"></script>
+<script>
+"use strict";
+// Eine Seite je Thema: thema.html#kuerzen, thema.html#kuerzen/ueben
+const RAEUME={"nachtexpress":"Der Nachtexpress","spiegelkabinett":"Das Spiegelkabinett","karte-des-kapitaens":"Die Karte des Kapitäns","licht-im-nebel":"Licht im Nebel","zauberkueche":"Die Zauberküche","raumstation-kubus":"Raumstation Kubus"};
+let feld=null, pruefen=()=>{}; const tasten=tastenfeld(()=>feld||{felder:[]},()=>pruefen());
+const neueZahl=()=>Math.floor(Math.random()*4294967296);
+function erklaerung(T){
+  let weg=0, saat=null, k=0, Z; const bue=el("div",{class:"buehne"}), kopf=el("h3"), nr=el("p",{class:"nr"}), text=el("p",{class:"text","aria-live":"polite"}), zeile=el("p",{class:"zeile"}), pkt=el("div",{class:"punkte","aria-hidden":"true"});
+  const zur=el("button",{type:"button",onclick:()=>{k--;zeig();}},"Zurück"), vor=el("button",{type:"button",class:"haupt",onclick:()=>{ if(k<Z.schritte.length-1){k++;zeig();} else {k=0;zeig();} }}), neu=el("button",{type:"button",onclick:()=>{saat=neueZahl();lade();}},"Anderes Beispiel");
+  let geoSvg=null, alt=-1;
+  // Neues im Schritt nacheinander einblenden: Linien werden gezeichnet, alles andere taucht auf.
+  const teile=s=>{ let e=s; while(e.children.length===1&&e.firstElementChild.tagName==="g"&&!e.firstElementChild.hasAttribute("transform")) e=e.firstElementChild; return [...e.children]; };
+  const schluessel=e=>e.outerHTML.replace(/ (fill|class)="[^"]*"/g,"");
+  const animiere=(neuS,altHtml)=>{ const d=document.createElement("div"); d.innerHTML=altHtml; const a=d.querySelector("svg"); if(!a) return; const da=new Map(); teile(a).forEach(e=>{ const q=schluessel(e); da.set(q,(da.get(q)||0)+1); });
+    const neue=teile(neuS).filter(e=>!e.classList.contains("eigen")).filter(e=>{ const q=schluessel(e), n=da.get(q)||0; if(n){ da.set(q,n-1); return false; } return true; }); if(!neue.length||neue.length>160) return;
+    const lage=new Map(neue.map(e=>{ let r={y:0,x:0}; try{ r=e.getBBox(); }catch(_){} return [e,[Math.round(r.y/12),r.x]]; })); neue.sort((p,q)=>lage.get(p)[0]-lage.get(q)[0]||lage.get(p)[1]-lage.get(q)[1]);
+    const takt=Math.min(140,1100/neue.length); neue.forEach((e,i)=>{ const linie=e.tagName==="path"&&!e.getAttribute("stroke-dasharray")&&(!e.getAttribute("fill")||e.getAttribute("fill")==="none")&&e.getAttribute("stroke");
+      if(linie){ e.setAttribute("pathLength","1"); e.classList.add("zieh"); } else e.classList.add(e.hasAttribute("transform")?"blende":"auf"); e.style.animationDelay=Math.round(150+i*takt)+"ms"; }); };
+  const zeig=()=>{ const s=Z.schritte[k], vorwaerts=k===alt+1&&k>0; alt=k; nr.textContent=`Schritt ${k+1} von ${Z.schritte.length}`; text.replaceChildren(...satz(s.t)); zeile.hidden=!s.z; zeile.replaceChildren(...(s.z?s.z.split(/  \|  |  (?=und |also )/).map(x=>el("span",{class:"stueck"},satz(x))):[]));
+    pkt.replaceChildren(...Z.schritte.map((_,i)=>el("i",{class:i<=k?"an":""}))); zur.disabled=!k; vor.textContent=k<Z.schritte.length-1?"Weiter":"Von vorn";
+    if(T.gruppe==="geometrie"&&T.id!=="rechteck"){ if(!geoSvg){ geoSvg=svg(papier(`<g class="inhalt"></g><g class="geoteil">${GEO}</g>`,"Zeichnung",!Z.schritte.some(q=>q.geo))); bue.replaceChildren(geoSvg); } geoSvg.querySelector(".inhalt").innerHTML=s.bild; const g=geoSvg.querySelector(".geoteil"), [x,y,w]=s.geo||[7,21,0]; g.style.transform=`translate(${x}px,${y}px) rotate(${w}deg)`; }
+    else { geoSvg=null; if(s.dom) bue.replaceChildren(s.dom()); else { const n=svg(s.bild); bue.replaceChildren(n); if(vorwaerts) animiere(n,Z.schritte[k-1].bild||""); } } };
+  const lade=()=>{ Z=T.zeig(saat===null?null:wuerfel(saat),weg); k=0; alt=0; geoSvg=null; kopf.replaceChildren(...satz(Z.kopf)); zeig(); };
+  const wege=T.wege?el("div",{class:"wege",role:"group","aria-label":"Schreibweise"},T.wege.map((n,i)=>el("button",{type:"button","aria-pressed":String(!i),onclick:e=>{ weg=i; for(const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed",String(b===e.currentTarget)); lade(); }},n))):null;
+  lade(); return el("section",{id:"erklaerung"},el("h2",{},"So geht es"),wege,el("div",{class:"erkl"},bue,el("div",{class:"sagen"},kopf,nr,text,zeile,pkt,el("div",{class:"fuss"},zur,vor,neu))),
+    el("div",{class:"merk"},el("div",{class:"kern"},el("h3",{},"Merke"),el("ul",{},T.merke.map(m=>el("li",{},satz(m))))),el("div",{},el("h3",{},"Achtung, häufiger Fehler"),el("ul",{},T.achtung.map(m=>el("li",{},satz(m))))),el("div",{},el("h3",{},"Wörter"),el("dl",{},T.woerter.flatMap(([a,b])=>[el("dt",{},satz(a)),el("dd",{},satz(b))])))));
+}
+function uebung(T,st){
+  let a, gut=0, versuche, fertig; const box=el("div",{class:"ueben"}), links=el("div"), melde=el("p",{class:"melde",role:"status"}), weg=el("div",{class:"weg",hidden:true}), zahl=el("span",{class:"zahl"});
+  const sag=(t,k)=>{ melde.className="melde "+(k||""); melde.replaceChildren(...satz(t)); };
+  const pr=el("button",{type:"button",class:"haupt",onclick:()=>pruefen()},"Prüfen"), tipp=el("button",{type:"button",onclick:()=>sag("Tipp: "+a.tipp)},"Tipp"), loes=el("button",{type:"button",onclick:()=>{ fertig=true; zeigWeg(); knoepfe(); }},"Lösung zeigen"), neu=el("button",{type:"button",onclick:()=>lade()});
+  const zeigWeg=()=>{ weg.hidden=false; weg.replaceChildren(feld.loesung(),...(a.weg||[]).map(w=>el("p",{},satz(w))),a.hinweis?el("p",{},a.hinweis):""); };
+  const knoepfe=()=>{ pr.hidden=tipp.hidden=fertig; loes.hidden=fertig||!versuche; neu.className=fertig?"haupt":""; neu.textContent=fertig?"Nächste Aufgabe":"Andere Aufgabe"; };
+  const lade=()=>{ a=T.aufgabe(st,wuerfel(neueZahl())); versuche=0; fertig=false; feld=aufgabeFeld(a,()=>sag("")); if(a.bilder&&a.optionen.length===4) feld.querySelector(".wahl").classList.add("vier"); links.replaceChildren(feld); weg.hidden=true; sag(""); const f=feld.felder.length>0; tasten.hidden=!f; box.classList.toggle("breit",!f); knoepfe(); };
+  pruefen=()=>{ if(fertig) return; const e=feld.pruefe(); if(e===true){ gut++; fertig=true; zahl.textContent=`Richtig gelöst: ${gut}`; sag(versuche?"Richtig!":"Richtig, gleich beim ersten Mal!","gut"); if(a.weg) { weg.hidden=false; weg.replaceChildren(...a.weg.map(w=>el("p",{},satz(w)))); } if(a.hinweis) sag("Richtig! "+a.hinweis,"gut"); knoepfe(); return; }
+    if(typeof e==="string"){ sag(e,/^(Fülle|Tippe|Zeichne zuerst|Schreibe nur|Zu einem|Der Nenner)/.test(e)?"":"nein"); if(/^(Fülle|Tippe|Zeichne zuerst|Schreibe nur|Zu einem|Der Nenner)/.test(e)) return; } else sag(versuche?"Noch nicht richtig. Tipp: "+a.tipp:"Noch nicht richtig. Schau noch einmal genau hin.","nein"); versuche++; knoepfe(); };
+  const stufen=[1,2,3].map(s=>el("button",{type:"button","aria-pressed":String(s===st),"aria-label":["","leichter","mittel","knifflig"][s],onclick:()=>{ st=s; stufen.forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===s))); lade(); }},STERNE[s]));
+  const z=el("div"), zk=el("button",{type:"button","aria-expanded":"false",onclick:()=>{ const auf=!z.firstChild; z.replaceChildren(...(auf?[zettel()]:[])); zk.textContent=auf?"Zettel schließen":"Zettel zum Nebenrechnen"; zk.setAttribute("aria-expanded",String(auf)); }},"Zettel zum Nebenrechnen");
+  box.append(el("div",{},links,melde,weg,el("div",{class:"tun"},pr,tipp,loes,neu)),tasten); lade();
+  return el("section",{id:"ueben"},el("h2",{},"Üben"),el("div",{class:"stufen"},stufen,zahl),box,el("div",{class:"neben"},zk,el("a",{class:"knopf",href:TAFEL,target:"_blank",rel:"noopener"},"Schüler-Tafel öffnen"),el("a",{class:"knopf",href:"aufgabenblatt.html#"+T.id},"Aufgaben ausdrucken")),z);
+}
+const TAFELMODUS=new URLSearchParams(location.search).has("tafel");
+function start(){
+  const [id,wo,stufe]=decodeURIComponent(location.hash.slice(1)).split("/"), T=THEMEN.find(t=>t.id===id)||THEMEN[0], i=THEMEN.indexOf(T), g=GRUPPEN.find(g=>g[0]===T.gruppe), v=THEMEN[i-1], n=THEMEN[i+1]; document.title=T.titel+" – Claasmath"; document.documentElement.style.setProperty("--farbe",g[2]);
+  if(TAFELMODUS){ document.body.classList.add("tafel"); $("seite").replaceChildren(el("main",{class:"innen"},el("h1",{},T.titel),erklaerung(T))); return; }   // in der Tafel-App: nur die Erklärung
+  const spr=(t,z)=>el("a",{class:"knopf",href:`#${T.id}/${z}`,onclick:e=>{ e.preventDefault(); $(z).scrollIntoView(); }},t);
+  $("seite").replaceChildren(menue(wo==="ueben"?"ueben.html":"erklaeren.html"),
+    el("main",{class:"innen"},el("div",{class:"titel"},el("h1",{},T.titel),el("p",{},satz(T.kurz)),el("div",{class:"sprung"},el("a",{class:"knopf",href:(wo==="ueben"?"ueben":"erklaeren")+".html#"+g[0]},"‹ "+g[1]),spr("So geht es","erklaerung"),spr("Üben","ueben"))),erklaerung(T),uebung(T,[1,2,3].includes(+stufe)?+stufe:1),
+      el("div",{class:"weiter"},v?el("a",{class:"knopf",href:"#"+v.id},"‹ "+v.titel):el("span"),el("a",{class:"knopf",href:T.raum+".html"},"Escape-Room: "+RAEUME[T.raum]),n?el("a",{class:"knopf",href:"#"+n.id},n.titel+" ›"):el("span"))));
+  if(wo&&$(wo)) $(wo).scrollIntoView(); else scrollTo(0,0);
+}
+addEventListener("hashchange",start); start();
+</script>
+</body>
+</html>
