@@ -181,6 +181,13 @@ Die Windows-Version (Ordner `Tafel-App` mit `Tafel.html`) bleibt unverändert nu
 
 **🔷 Formerkennung:** Einen Kreis, ein Dreieck, ein Rechteck oder eine gerade Linie grob mit dem Stift zeichnen und den Stift am Ende **kurz still halten** (gut ½ Sekunde) – die Form wird sauber: Kreis bzw. Ellipse, Dreieck mit geraden Seiten, Rechteck (fast gerade wird genau waagerecht/senkrecht), Linie (rastet bei 0°/45°/90° ein). Ohne Halten bleibt die Handschrift, wie sie ist; kleine Zeichen wie Buchstaben werden nie verändert. Abschalten: Stift nochmals antippen › **🔷 Formerkennung: an/aus** (oder ⚙ Einstellungen). Gilt auch für den Marker.
 
+**📐 Neue Mathe-Aufgaben für Klasse 5/6** (Einfügen › Mathe › Aufgaben, je Thema ★ bis ★★★):
+- **Geometrie mit Bild:** Strecke/Strahl/Gerade, Messen, Senkrechte, Parallele, Abstand, Koordinatensystem, Symmetrieachsen, Spiegelbild, Rechteck
+- **Körper mit Bild:** Ecken/Kanten/Flächen, Würfelnetze, Würfelgebäude, Volumen, Oberfläche
+- **Brüche:** Bruch am Bild, gemischte Zahlen, Rechnen mit gemischten Zahlen, Erweitern und Hauptnenner, Bruchteile in kleinere Einheiten, Ordnen
+- **Zahlen:** fehlende Ziffern, mehrere Zahlen addieren, Einmaleins mit Platzhalter, Umkehraufgaben, Überschlagen, Teilerpaare, Rechenregeln ohne negative Zahlen
+- **Messen und Zeichnen:** Die Bilder haben den Maßstab der Tafel, Lineal und Geodreieck zeigen also die richtigen Zentimeter. Bild deshalb nicht größer oder kleiner ziehen, sondern die Tafel zoomen. „? Lösung“ antippen zeigt das Ergebnis oder die fertige Zeichnung. Bei Aufgaben mit Bild kommen höchstens 8 auf einmal.
+
 **Brüche im Text:** Schreiben Sie in einen Text „3/4“, erscheint ein richtiger Bruch mit Bruchstrich (Zähler über Nenner). Das gilt auch für alle Aufgaben aus dem Aufgabengenerator.
 
 **Bruchkreis, Kästchen und Bruchstreifen:** Im Kontextmenü lässt sich der Nenner von 1 bis 40 sowie 100 wählen; die Zähler-Auswahl passt sich sofort dem gewählten Nenner an (z. B. bei 6 Teilen 0 bis 6).
@@ -449,6 +456,7 @@ Der Knopf **Seiten** unten (zeigt Nummer und Titel der aktuellen Seite) öffnet 
 | **▭ Lückentext** | 1. Text schreiben oder einfügen, 2. **Wörter antippen**, die zur Lücke werden (nebeneinander markierte Wörter = eine Lücke; Satzzeichen bleiben stehen), 3. freiwillig falsche Wörter als Ablenker | Wortkärtchen in die Lücken ziehen |
 | **☑ Multiple Choice** | Frage, darunter die Antworten; richtige mit **✓** markieren (Kästchen antippen) | Antworten antippen (mehrere möglich) |
 | **🃏 Memory** | zwei Spalten: Karte A – passendes Gegenstück B (bis 15 Paare) | zwei Karten antippen: passen sie, bleiben sie grün offen, sonst drehen sie sich nach 1,5 s um. „↺ Neu mischen“, „💡 Alle aufdecken“ |
+| **🧮 Claasmath** | Link zur eigenen Seite (Mathe Kl. 5/6: erklären, üben, Escape-Rooms) | Knopf oben rechts neben dem Labor oder **Einfügen › Mathe › Claasmath öffnen**; öffnet ein neues Fenster |
 | **🎮 Spiele** | Eigene Kategorie: **Einfügen › Spiele** (Stern ☆ = Favorit, auch über die Suche) | Gemeinsam bei allen: ⚙ **Einstellungen** (Teams mit Namen, Niveau, Ton). **Niveau ★ / ★★ / ★★★:** andere Zahlenräume und Aufgaben (Mathe ★★★ zum Beispiel 4 · □ = 72), bei Vokabeln 3, 4 oder 6 Antworten, beim Bogenschießen auch passende Hilfslinien, beim Sortieren das Tempo. Mit „je Team wählen“ hat jedes Team sein eigenes Niveau (Tauziehen, Kegelbahn, Bogenschießen, Zielzahl, Wörter sortieren), Punktestand oben, „Neues Spiel“. Eckgriffe ändern die Fenstergröße |
 | **🎯 Rechen-Dart** | + − · : auf einer Dartscheibe (Einfügen › Spiele) | **Winkel, Wurfstärke und Richtung** einstellen (Regler oder blauen Pfeil in der Seitenansicht ziehen; mit Zielhilfe auch auf der Scheibe ziehen), dann die **Scheibe antippen** = werfen. Jeder Wurf weicht etwas ab. Danach das Ergebnis eintippen. Subtraktion: genau auf 0 kommen. Division: 1. Pfeil = Teiler, dann stehen passende Zahlen auf der Scheibe. ⚙ Einstellungen: Zahlenraum, Pfeile je Runde, 1–4 Teams, Runden, Streuung, Zielhilfe, Ringe doppelt/dreifach, mit Rest |
 | **🎳 Kegelbahn** | Aus gefallenen Zahlen die Zielzahl bilden | **Richtung** und **Wurfstärke** einstellen (Regler oder auf der Bahn ziehen), **Bahn antippen** = rollen. Aus den Zahlen der gefallenen Kegel mit + − · : die **Zielzahl** bilden: Zahl, Rechenzeichen, Zahl antippen. Genau = 10 Punkte, knapp daneben 7, 5 oder 3 |

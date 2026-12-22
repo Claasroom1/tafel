@@ -2070,7 +2070,7 @@ function aufgabenPanel() {
     .map(([v, l]) => h('option', { value: v, selected: v === loes }, l)));
   const pre = h('div', { class: 'vorschau' });
   let cur = null;
-  const vorschau = () => { cur = T.erzeugeAufgaben(typ, stufe, anz); pre.innerHTML = bruchHTML(cur.titel + '\n' + cur.aufgaben.join('\n') + '\n\nLösungen: ' + cur.loesungen.join('   ')); };
+  const vorschau = () => { cur = T.erzeugeAufgaben(typ, stufe, anz); pre.innerHTML = bruchHTML(cur.titel + '\n' + cur.aufgaben.join('\n') + '\n\nLösungen: ' + cur.loesungen.join('   ')); if (cur.bilder) T.bildVorschau(pre, cur); };
   vorschau();
   const PLATZ = [['wenig', 'wenig'], ['mittel', 'mittel'], ['viel', 'viel (schriftlich)']];
   const platzRow = h('div', { class: 'row' }, ...PLATZ.map(([v, l]) => h('button', { class: 'big' + (v === platz ? ' on' : ''), 'data-p': v, onclick: () => { platz = v; T.opts.platz = v; T.saveOpts(); [...platzRow.children].forEach(c => c.classList.toggle('on', c.dataset.p === v)); } }, l)));
@@ -2136,6 +2136,7 @@ function taschenrechnerAufTafel() {
 // Aufgaben einzeln auf die Tafel – auf karierten Seiten in Kästchenschrift, am Raster ausgerichtet
 // meta: { typ, stufe, anz } zum Neu-Erzeugen; x0/yTop/ohneSnap beim Ersetzen eines vorhandenen Satzes
 function aufgabenEinfuegen(a, loes, platz = 'mittel', meta = null) {
+  if (a.bilder) return T.bildAufgabenLegen(a, loes, platz, meta, { nachEinfuegen, updateToolbar }); /* 📐 Aufgaben mit Bild */
   const PL = { wenig: [1, 3], mittel: [3, 6], viel: [6, 10] }[platz] || [3, 6]; // [freie Kästchenzeilen darunter, freie Kästchen daneben]
   const pg = T.page(), g = T.gridPx(pg), ink = T.isDark(pg) ? '#ffffff' : '#1a1a1a', r = T.viewRect(), u = g || 40;
   const up = v => g ? Math.ceil(v / g - 1e-6) * g : v, snap = v => g ? Math.round(v / g) * g : v;
