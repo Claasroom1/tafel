@@ -822,7 +822,7 @@ function leistenKacheln(art, kat) {
   if (!r) return [];
   return [...r.body.querySelectorAll('.tile')].map(el => ({ id: art + ':' + (kat ? kat + ':' : '') + kachelName(el), name: kachelName(el), el }));
 }
-const einfKatName = id => { const k = EINF_KAT.find(x => x[0] === id); return k ? k[1] : id; };
+const einfKatName = id => { const k = EINF_KAT.find(x => x[0] === id); return k ? k[1] : id === '+spiele' ? 'Spiele' : id; };
 /* Symbol einer Kachel klein übernehmen (Bild, Emoji oder SVG) */
 const kachelSymbol = el => { const s = el.querySelector('img, .em, svg'); if (!s) return ''; const c = s.cloneNode(true); c.classList && c.classList.add('sl-sym'); return c; };
 function schnellOeffnen(art) {

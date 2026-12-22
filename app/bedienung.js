@@ -257,14 +257,14 @@ const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt
   ['mathe', 'Mathe', 'rechnen', ['Mathe', '+erkl', '+mathe', 'Körper', 'Formeln', 'Geld']], ['sprache', 'Sprachen', 'sprache', ['Sprachen', '+englisch']], ['nawi', 'NaWi und Technik', 'kolben', ['NaWi', '+nawi', 'Skelette', 'Technik']],
   ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
   ['musik', 'Musik', 'note', ['Musik']], ['kunst', 'Kunst', 'palette', ['Kunst']], ['sport', 'Sport', 'ball', ['Sport']], /* Fächer wieder einzeln, jedes mit ☆ */ ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
-  ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
-const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben' };
+  ['spiele', 'Spiele', 'spiel', ['+spiele']], ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
+const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben', '+spiele': 'Spiele' };
 let gruppe = 'mathe', teil = '', letzteKat = null;
 const ohneEmoji = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
 const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen');
 const gruppenListe = () => { const bek = new Set(GRUPPEN.flatMap(g => g[3])), rest = I().EINF_KAT.map(k => k[0]).filter(k => !bek.has(k)); return rest.length ? [...GRUPPEN, ['weiter', 'Weitere', 'mehr', rest]] : GRUPPEN; };
-const katFavName = k => { const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
-const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
+const katFavName = k => { if (k === '+spiele') return 'Spiele (ganze Kategorie)'; const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
+const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id === '+spiele') return !!T.SPIELE; if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
 const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: '', loading: 'lazy' });
 /* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
 bd.katInhalt = kat => {
@@ -287,18 +287,18 @@ function aufgaben(fach) {
       return h('div', { class: 'auf-kachel' }, h('button', { onclick: () => aufgabeOeffnen(k, fach) }, h('b', {}, A.name), h('small', {}, 'Jahrgang ' + (A.jg[0] === A.jg[1] ? A.jg[0] : A.jg[0] + ' bis ' + A.jg[1]))), h('button', { class: 'auf-stern' + (an ? ' an' : ''), 'aria-label': 'Favorit', title: 'Favorit', onclick: e => { X.favUmschalten('aufgaben', id); const n = X.leistenFavs('aufgaben').includes(id); e.currentTarget.classList.toggle('an', n); } }, sym('stern'))); }))); }
   return aus;
 }
-const teilInhalt = id => id === '+erkl' ? erklaerungen() : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
+const teilInhalt = id => id === '+erkl' ? erklaerungen() : id === '+spiele' ? T.SP.kacheln() : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
 /* Kachel zu einer Favoriten-/Zuletzt-Kennung */
 const katCache = new Map();
 bd.leereCache = () => katCache.clear();
 const kacheln = kat => { if (!katCache.has(kat)) { const box = h('div', {}, ...bd.katInhalt(kat)); katCache.set(kat, [...box.querySelectorAll('.tile, .formel')].map(el => ({ id: 'einfuegen:' + kat + ':' + (el.classList.contains('formel') ? el.title : I().kachelName(el)), name: el.classList.contains('formel') ? el.title : I().kachelName(el), el, kat }))); } return katCache.get(kat); };
-bd.kacheln = kacheln;
+bd.kacheln = kat => kat === '+spiele' ? T.SPIELE.map(s => ({ id: 'einfuegen:sp:' + s.id, name: s.name, el: h('button', { class: 'tile', onclick: s.run }, h('div', { class: 'em' }, s.em), s.name), kat })) : kacheln(kat);
 function finde(id) {
   const X = I();
   if (id.startsWith('aufgaben:')) { const k = id.slice(9), A = (T.AUFGABEN || {})[k]; return A ? { id, name: A.name, art: 'Aufgaben', run: () => aufgabeOeffnen(k, X.KAT_FACH(A.kat || '')) } : null; }
   if (id.startsWith('classroom:') || id.startsWith('werkzeuge:')) { const a = id.split(':')[0], x = X.leistenKacheln(a).find(y => y.id === id && !crWeg(y.name)); return x ? { ...x, art: a === 'classroom' ? 'Klasse' : 'Messen', run: () => x.el.click() } : null; }
   const so = (T.FAV_SONDER || []).find(s => id.startsWith(s.prefix));
-  if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
+  if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:sp:' ? 'Spiel' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
   const kat = id.split(':')[1]; if (!kat || !X.EINF_KAT.some(k => k[0] === kat)) return null;
   const x = kacheln(kat).find(y => y.id === id); return x ? { ...x, art: katName(kat) === 'Vorlagen' ? 'Vorlage' : katName(kat), run: () => x.el.click() } : null;
 }
@@ -314,6 +314,7 @@ function favOrt(id) { // [Gruppe, Art]
   if (id.startsWith('aufgaben:')) { const A = (T.AUFGABEN || {})[id.slice(9)]; const f = A ? I().KAT_FACH(A.kat || '') : 'mathe'; return [f === 'englisch' ? 'sprache' : f, 'Aufgaben']; }
   if (id.startsWith('kat:')) { const g = gruppenListe().find(x => x[3].includes(id.slice(4))); return [g ? g[0] : 'weiter', 'Bereiche']; }
   if (id.startsWith('einfuegen:rw')) return ['mathe', 'Erklärungen'];
+  if (id.startsWith('einfuegen:sp:')) return ['spiele', 'Spiele'];
   if (id.startsWith('einfuegen:ab')) return ['mein', 'Arbeitsblätter'];
   if (id.startsWith('einfuegen:vl')) return ['mein', 'Eigene Vorlagen'];
   const kat = id.split(':')[1], g = gruppenListe().find(x => x[3].includes(kat)), n = katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
@@ -354,6 +355,7 @@ function baueIndex() {
     try { for (const x of kacheln(kat)) dazu(kn, x.name, x.el.textContent, { id: x.id }); } catch (e) {} }
   for (const r of T.RECHENWEGE || []) dazu('Erklärungen', r.name, r.gruppe + ' erklärung rechenweg mathe schritt', { id: 'einfuegen:rw:' + r.id });
   for (const x of T.RECHENWEGE_EXTRA || []) if (x.da()) dazu('Erklärungen', x.name, x.gruppe + ' erklärung mathe teiler vielfache ggt kgv', { id: 'einfuegen:rw:' + x.id });
+  for (const x of T.SPIELE || []) dazu('Spiele', x.name, 'spiel game ' + x.fach + ' ' + x.w, { id: 'einfuegen:sp:' + x.id });
   const kt = Object.fromEntries(T.AUFGABEN_KAT || []); for (const [k, A] of Object.entries(T.AUFGABEN || {})) dazu('Aufgaben', A.name, 'aufgaben üben ' + (kt[A.kat] || '') + ' klasse jahrgang ' + A.jg.join(' '), { id: 'aufgaben:' + k });
   for (const x of X.leistenKacheln('classroom')) if (!crWeg(x.name)) dazu('Klasse', x.name, 'classroom', { id: x.id });
   for (const x of X.leistenKacheln('werkzeuge')) dazu('Messen und Rechnen', x.name, 'werkzeuge', { id: x.id });
@@ -387,7 +389,7 @@ bd.einfuegen = () => {
   let g = gruppenListe().find(x => x[0] === gruppe) || gruppenListe()[3];
   const teile = g[3].filter(vorhanden); if (teil && !teile.includes(teil)) teil = '';
   const links = h('div', { class: 'ein-links' }, h('div', { class: 'kats gruppen' }, ...gruppenListe().filter(x => !x[3].length || x[3].some(vorhanden)).map(x => { const b = h('button', { class: 'kat' + (x[0] === g[0] && !X.einfSuche ? ' on' : ''), onclick: () => { gruppe = x[0]; teil = ''; X.einfSuche = ''; X.zeigeDock('einfuegen'); } }, sym(x[2]), h('span', {}, x[1]));
-    const haupt = x[3].find(k => k[0] !== '+' && vorhanden(k)); if (haupt && x[0] !== 'mein') T.favStern('kat:' + haupt, b); /* ☆ ganze Kategorie (wie bisher: Mathe, Sprachen …) in die Favoriten */ return b; })));
+    const haupt = x[0] === 'spiele' ? '+spiele' : x[3].find(k => k[0] !== '+' && vorhanden(k)); if (haupt && x[0] !== 'mein') T.favStern('kat:' + haupt, b); /* ☆ ganze Kategorie (wie bisher: Mathe, Sprachen …) in die Favoriten */ return b; })));
   const ergebnis = h('div', { class: 'einf-treffer', style: { display: 'none' } }), normal = h('div', { class: 'einf-normal' });
   const suchen = q => { const an = !!q.trim(); normal.style.display = an ? 'none' : ''; ergebnis.style.display = an ? '' : 'none'; if (an) treffer(q, ergebnis); };
   const feld = h('input', { type: 'search', class: 'feld einf-suche', placeholder: 'In allen Inhalten und Funktionen suchen', value: X.einfSuche, oninput: e => { X.einfSuche = e.target.value; clearTimeout(sucheT); sucheT = setTimeout(() => suchen(X.einfSuche), 120); }, onkeydown: e => { if (e.key === 'Escape') { e.target.value = X.einfSuche = ''; suchen(''); } } });
