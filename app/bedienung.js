@@ -289,16 +289,22 @@ bd.dockSchwebt = () => true;
 /* ---------- Einfügen: Gruppen, Teile, Favoriten, Zuletzt, Suche ---------- */
 const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt', 'uhr', []], ['mein', 'Meine Sachen', 'ordner', ['Vorlagen', 'Arbeitsblaetter']], ['medien', 'Bild, PDF, Text', 'bild', ['Medien', 'Emojis']], ['qr', 'QR-Code', 'qr', ['+qr']],
   ['mathe', 'Mathe', 'rechnen', ['Mathe', '+erkl', '+mathe', 'Körper', 'Formeln', 'Geld']], ['sprache', 'Sprachen', 'sprache', ['Sprachen', '+englisch']], ['nawi', 'NaWi und Technik', 'kolben', ['NaWi', '+nawi', 'Skelette', 'Technik']],
-  ['geschichte', 'Geschichte', 'tempel', ['Geschichte']], ['politik', 'Politik', 'waage', ['Politik']], ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
+  ['geschichte', 'Geschichte', 'tempel', ['Geschichte']], ['politik', 'Politik', 'waage', ['Politik']], ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft', '+wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
   ['musik', 'Musik', 'note', ['Musik']], ['kunst', 'Kunst', 'palette', ['Kunst']], ['sport', 'Sport', 'ball', ['Sport']], ['hauswirtschaft', 'Hauswirtschaft', 'topf', ['Hauswirtschaft']], /* Fächer wieder einzeln, jedes mit ☆ */ ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
   ['spiele', 'Spiele', 'spiel', ['+spiele']], ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
-const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben', '+spiele': 'Spiele', '+qr': 'QR-Code' };
+/* Vorlagen = zum Ausfüllen, Aufgaben = fertige Aufgaben mit Lösung. Diese Kacheln stehen deshalb unter „Aufgaben“ statt unter „Vorlagen“ ihres Fachs. */
+const FERTIG = { Sprachen: [['Deutsch', ['Kommas setzen', 'Rechtschreibung üben', 'Stadtplan: Wegbeschreibung']], ['Englisch: Wege beschreiben', ['Stadtplan: Asking the way']]], Wirtschaft: [['Geld im Alltag', ['Gehaltsabrechnung', 'Rechnung', 'Online-Überweisung', 'Handyvertrag vergleichen', 'Ratenkauf']]] };
+const FERTIG_IN = { englisch: 'Sprachen', wirtschaft: 'Wirtschaft' };
+const istFertig = (kat, name) => (FERTIG[kat] || []).some(g => g[1].includes(name));
+bd.ohneFertige = (l, kat) => { if (FERTIG[kat]) { const box = h('div', {}, ...l); for (const t of box.querySelectorAll('.tile')) if (istFertig(kat, I().kachelName(t))) t.remove();
+  for (const d of box.querySelectorAll('details.ein-fach')) { const n = d.querySelectorAll('.tile').length; if (n) d.querySelector('summary small').textContent = n; else d.remove(); } return [...box.childNodes]; } return l; };
+const PLUS = { '+wirtschaft': 'Aufgaben', '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben', '+spiele': 'Spiele', '+qr': 'QR-Code' };
 let gruppe = 'mathe', teil = '', letzteKat = null;
 const ohneEmoji = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
-const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen');
+const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen').replace(/^Wirtschaft$/, 'Vorlagen');
 const gruppenListe = () => { const bek = new Set(GRUPPEN.flatMap(g => g[3])), rest = I().EINF_KAT.map(k => k[0]).filter(k => !bek.has(k)); return rest.length ? [...GRUPPEN, ['weiter', 'Weitere', 'mehr', rest]] : GRUPPEN; };
 const katFavName = k => { if (k === '+spiele') return 'Spiele (ganze Kategorie)'; if (k === '+qr') return 'QR-Code'; const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
-const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id === '+spiele') return !!T.SPIELE; if (id === '+qr') return !!T.qrInhalt; if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
+const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id === '+spiele') return !!T.SPIELE; if (id === '+qr') return !!T.qrInhalt; if (id[0] === '+') return !!FERTIG_IN[id.slice(1)] || Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
 const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: '', loading: 'lazy' });
 /* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
 bd.katInhalt = kat => {
@@ -333,13 +339,15 @@ function erklaerungen() {
 }
 const aufgabeOeffnen = (k, fach) => { T.opts.aufTyp = k; T.saveOpts(); I().aufFachSetzen(fach); I().matheWahl = 'gen'; I().zeigeDock('aufgaben'); };
 function aufgaben(fach) {
-  const X = I(), aus = [h('div', { class: 'row ein-kn' }, h('button', { class: 'big', onclick: () => { X.aufFachSetzen(fach); X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); } }, sym('stern'), 'Meine Aufgaben'))];
+  const X = I(), aus = fach === 'wirtschaft' ? [] : [h('div', { class: 'row ein-kn' }, h('button', { class: 'big', onclick: () => { X.aufFachSetzen(fach); X.matheWahl = 'meine'; X.zeigeDock('aufgaben'); } }, sym('stern'), 'Meine Aufgaben'))];
+  if (fach === 'mathe' && T.SACHAUFGABEN) for (const titel of ['Sachaufgaben', 'Achsensymmetrie']) aus.push(h('h4', { class: 'ein-unter' }, titel), h('div', { class: 'tiles' }, ...T.SACHAUFGABEN.filter(a => (a.titel || 'Sachaufgaben') === titel).map(a => { const el = h('button', { class: 'tile', onclick: a.run }, h('img', { src: a.bild(), alt: '' }), a.name); T.favStern('einfuegen:sa:' + a.id, el); return el; })));
+  const fk = FERTIG_IN[fach]; if (fk) for (const [titel, namen] of FERTIG[fk]) { const l = namen.map(n => listenKachel('einfuegen:' + fk + ':' + n)).filter(Boolean); for (const e of l) e.querySelector('.tile-art').remove(); if (l.length) aus.push(h('h4', { class: 'ein-unter' }, titel), h('div', { class: 'tiles' }, ...l)); }
   for (const [kat, titel] of T.AUFGABEN_KAT || []) { if (X.KAT_FACH(kat) !== fach) continue; const l = Object.entries(T.AUFGABEN).filter(([, A]) => A.kat === kat); if (!l.length) continue;
     aus.push(h('h4', { class: 'ein-unter' }, titel), h('div', { class: 'auf-kacheln' }, ...l.map(([k, A]) => { const id = 'aufgaben:' + k, an = X.leistenFavs('aufgaben').includes(id);
       return h('div', { class: 'auf-kachel' }, h('button', { onclick: () => aufgabeOeffnen(k, fach) }, h('b', {}, A.name), h('small', {}, 'Jahrgang ' + (A.jg[0] === A.jg[1] ? A.jg[0] : A.jg[0] + ' bis ' + A.jg[1]))), h('button', { class: 'auf-stern' + (an ? ' an' : ''), 'aria-label': 'Favorit', title: 'Favorit', onclick: e => { X.favUmschalten('aufgaben', id); const n = X.leistenFavs('aufgaben').includes(id); e.currentTarget.classList.toggle('an', n); } }, sym('stern'))); }))); }
   return aus;
 }
-const teilInhalt = id => id === '+erkl' ? erklaerungen() : id === '+spiele' ? T.SP.kacheln() : id === '+qr' ? [h('p', { class: 'hint' }, 'Link oder Text eingeben, dann „Auf die Tafel“. Das geht auch ohne Internet.'), T.qrInhalt().box] : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
+const teilInhalt = id => id === '+erkl' ? erklaerungen() : id === '+spiele' ? T.SP.kacheln() : id === '+qr' ? [h('p', { class: 'hint' }, 'Link oder Text eingeben, dann „Auf die Tafel“. Das geht auch ohne Internet.'), T.qrInhalt().box] : id[0] === '+' ? aufgaben(id.slice(1)) : bd.ohneFertige(bd.katInhalt(id), id);
 /* Kachel zu einer Favoriten-/Zuletzt-Kennung */
 const katCache = new Map();
 bd.leereCache = () => katCache.clear();
@@ -350,9 +358,9 @@ function finde(id) {
   if (id.startsWith('aufgaben:')) { const k = id.slice(9), A = (T.AUFGABEN || {})[k]; return A ? { id, name: A.name, art: 'Aufgaben', run: () => aufgabeOeffnen(k, X.KAT_FACH(A.kat || '')) } : null; }
   if (id.startsWith('classroom:') || id.startsWith('werkzeuge:')) { const a = id.split(':')[0], x = X.leistenKacheln(a).find(y => y.id === id && !crWeg(y.name)); return x ? { ...x, art: a === 'classroom' ? 'Klasse' : 'Messen', run: () => x.el.click() } : null; }
   const so = (T.FAV_SONDER || []).find(s => id.startsWith(s.prefix));
-  if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:sp:' ? 'Spiel' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
+  if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:sp:' ? 'Spiel' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : so.prefix === 'einfuegen:sa:' ? 'Aufgaben' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
   const kat = id.split(':')[1]; if (!kat || !X.EINF_KAT.some(k => k[0] === kat)) return null;
-  let x = kacheln(kat).find(y => y.id === id); if (!x && kat === 'Gesellschaft') for (const k2 of ['Geschichte', 'Politik']) x = x || kacheln(k2).find(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':')); /* ältere Favoriten */ return x ? { ...x, art: katName(x.kat || kat) === 'Vorlagen' ? 'Vorlage' : katName(x.kat || kat), run: () => x.el.click() } : null;
+  let x = kacheln(kat).find(y => y.id === id); if (!x && kat === 'Gesellschaft') for (const k2 of ['Geschichte', 'Politik']) x = x || kacheln(k2).find(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':')); /* ältere Favoriten */ return x ? { ...x, art: istFertig(kat, x.name) ? 'Aufgaben' : katName(x.kat || kat) === 'Vorlagen' ? 'Vorlage' : katName(x.kat || kat), run: () => x.el.click() } : null;
 }
 function merke(id) { const l = (Array.isArray(T.opts.einfZuletzt) ? T.opts.einfZuletzt : []).filter(x => x !== id); l.unshift(id); T.opts.einfZuletzt = l.slice(0, 24); T.saveOpts(); }
 function listenKachel(id) { const x = finde(id); if (!x) return '';
@@ -366,10 +374,11 @@ function favOrt(id) { // [Gruppe, Art]
   if (id.startsWith('aufgaben:')) { const A = (T.AUFGABEN || {})[id.slice(9)]; const f = A ? I().KAT_FACH(A.kat || '') : 'mathe'; return [f === 'englisch' ? 'sprache' : f, 'Aufgaben']; }
   if (id.startsWith('kat:')) { const g = gruppenListe().find(x => x[3].includes(id.slice(4))); return [g ? g[0] : 'weiter', 'Bereiche']; }
   if (id.startsWith('einfuegen:rw')) return ['mathe', 'Erklärungen'];
+  if (id.startsWith('einfuegen:sa:')) return ['mathe', 'Aufgaben'];
   if (id.startsWith('einfuegen:sp:')) return ['spiele', 'Spiele'];
   if (id.startsWith('einfuegen:ab')) return ['mein', 'Arbeitsblätter'];
   if (id.startsWith('einfuegen:vl')) return ['mein', 'Eigene Vorlagen'];
-  let kat = id.split(':')[1]; if (kat === 'Gesellschaft') { const x = kacheln(kat).some(y => y.id === id) ? null : ['Geschichte', 'Politik'].find(k2 => kacheln(k2).some(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':'))); if (x) kat = x; } const g = gruppenListe().find(x => x[3].includes(kat)), n = katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
+  let kat = id.split(':')[1]; if (kat === 'Gesellschaft') { const x = kacheln(kat).some(y => y.id === id) ? null : ['Geschichte', 'Politik'].find(k2 => kacheln(k2).some(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':'))); if (x) kat = x; } const g = gruppenListe().find(x => x[3].includes(kat)), n = istFertig(kat, id.split(':').slice(2).join(':')) ? 'Aufgaben' : katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
 }
 function favoriten() {
   const X = I(), alle = [...X.leistenFavs('einfuegen'), ...X.leistenFavs('aufgaben')], nach = new Map();
@@ -386,7 +395,7 @@ function favoriten() {
       if (a === 'Bereiche') { sek.append(h('div', { class: 'row ein-kn' }, ...l)); continue; }
       const text = e => (e.querySelector('span:not(.fav-stern)') || e).textContent; l.sort((x, y) => text(x).localeCompare(text(y), 'de'));
       if (arten.filter(x => x !== 'Bereiche').length > 1) sek.append(h('h4', { class: 'ein-unter' }, a));
-      if (a === 'Aufgaben') sek.append(h('div', { class: 'row ein-kn' }, h('button', { class: 'big', title: 'Niveau wählen, Thema antippen: 8 Aufgaben liegen auf der Tafel', onclick: () => { X.schliesseDock(); X.leisteOderDock('aufgaben'); } }, sym('rechnen'), 'Gleich 8 Aufgaben auf die Tafel')));
+      if (a === 'Aufgaben' && l.some(e => (e.dataset.fid || '').startsWith('aufgaben:'))) sek.append(h('div', { class: 'row ein-kn' }, h('button', { class: 'big', title: 'Niveau wählen, Thema antippen: 8 Aufgaben liegen auf der Tafel', onclick: () => { X.schliesseDock(); X.leisteOderDock('aufgaben'); } }, sym('rechnen'), 'Gleich 8 Aufgaben auf die Tafel')));
       sek.append(h('div', { class: 'tiles' }, ...l)); }
     aus.push(sek); }
   return aus;
@@ -404,10 +413,11 @@ function baueIndex() {
   const n = norm, dazu = (gr, name, worte, mach) => index.push({ gr, name, t: n(name + ' ' + gr + ' ' + (worte || '')), mach });
   for (const [kat, l] of X.EINF_KAT) { if (!vorhanden(kat) || kat === 'Skelette' && false) continue; const kn = ohneEmoji(l); dazu('Bereiche', kn, '', { run: () => zeigeKat(kat) });
     if (['Vorlagen', 'Arbeitsblaetter', 'Emojis', 'Geld', 'Gebete'].includes(kat)) continue;
-    try { for (const x of kacheln(kat)) dazu(kn, x.name, x.el.textContent, { id: x.id }); } catch (e) {} }
+    try { for (const x of kacheln(kat)) dazu(istFertig(kat, x.name) ? 'Aufgaben' : kn, x.name, x.el.textContent + ' ' + kn, { id: x.id }); } catch (e) {} }
   for (const r of T.RECHENWEGE || []) dazu('Erklärungen', r.name, r.gruppe + ' erklärung rechenweg mathe schritt', { id: 'einfuegen:rw:' + r.id });
   for (const x of T.RECHENWEGE_EXTRA || []) if (x.da()) dazu('Erklärungen', x.name, x.gruppe + ' erklärung mathe teiler vielfache ggt kgv', { id: 'einfuegen:rw:' + x.id });
   for (const x of T.SPIELE || []) dazu('Spiele', x.name, 'spiel game ' + x.fach + ' ' + x.w, { id: 'einfuegen:sp:' + x.id });
+  for (const x of T.SACHAUFGABEN || []) dazu('Aufgaben', x.name, x.titel ? 'mathe geometrie spiegeln' : 'sachaufgabe textaufgabe skizze rechenweg mathe rechenart addition subtraktion multiplikation division dreisatz', { id: 'einfuegen:sa:' + x.id });
   const kt = Object.fromEntries(T.AUFGABEN_KAT || []); for (const [k, A] of Object.entries(T.AUFGABEN || {})) dazu('Aufgaben', A.name, 'aufgaben üben ' + (kt[A.kat] || '') + ' klasse jahrgang ' + A.jg.join(' '), { id: 'aufgaben:' + k });
   for (const x of X.leistenKacheln('classroom')) if (!crWeg(x.name)) dazu('Klasse', x.name, 'classroom', { id: x.id });
   for (const x of X.leistenKacheln('werkzeuge')) dazu('Messen und Rechnen', x.name, 'werkzeuge', { id: x.id });

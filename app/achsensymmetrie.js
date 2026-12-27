@@ -285,13 +285,13 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 if (Array.isArray(T.RECHENWEGE_EXTRA) && !T.RECHENWEGE_EXTRA.some(x => x.id === 'x:achsanim'))
   T.RECHENWEGE_EXTRA.push({ id: 'x:achsanim', gruppe: 'Geometrie', name: 'Achsensymmetrie – animiert', em: '🦋', da: () => !!T.achsAnim, run: () => T.achsAnim() },
     { id: 'x:achserkl', gruppe: 'Geometrie', name: 'Achsensymmetrie erklärt', k: 'achserkl', da: () => !!T.achsErklMenue, run: () => T.achsErklMenue() });
-// ➗ Einfügen › Mathe: zwei Kacheln hinter „Schrägbild zeichnen“ (bzw. am Ende der Mathe-Kacheln)
+// ➗ Einfügen › Mathe: eine Kachel hinter „Schrägbild zeichnen“ (bzw. am Ende der Mathe-Kacheln)
 const kachelBild = (k, d) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(T.genObj(k, d, false).svg);
 new MutationObserver(() => document.querySelectorAll('.tiles').forEach(box => {
   if (box.querySelector('.achs-tile') || [...box.children].some(c => /Achsensymmetrie/.test(c.textContent))) return; const kinder = [...box.children], ref = kinder.find(c => /Schrägbild zeichnen|Dreiecke erklärt|Geodreieck erklärt/.test(c.textContent));
   if (!ref || box.closest('#dlg')) return;
   const kachel = (name, k, d, fn) => { const b = document.createElement('button'); b.className = 'tile achs-tile'; b.onclick = fn; const im = document.createElement('img'); im.src = kachelBild(k, d); im.alt = ''; b.append(im, name); return b; };
   const nach = [...kinder].reverse().find(c => /Schrägbild zeichnen|Dreiecke erklärt|Geodreieck erklärt/.test(c.textContent)) || ref;
-  nach.after(kachel('Achsensymmetrie erklärt', 'achserkl', { thema: 'was' }, () => T.achsErklMenue()), kachel('Achsensymmetrie üben', 'achsvorlage', { ...B.achsvorlage.def }, () => T.achsErklMenue()));
+  nach.after(kachel('Achsensymmetrie erklärt', 'achserkl', { thema: 'was' }, () => T.achsErklMenue())); /* „Achsensymmetrie üben“ steht unter Mathe › Aufgaben (sachaufgaben.js) */
 })).observe(document.body, { childList: true, subtree: true });
 })();

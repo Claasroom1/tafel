@@ -1982,7 +1982,7 @@ function kachelListe(kat, tile) {
 function kachelMenue(kat) {
   const titel = (EINF_KAT.find(([id]) => id === kat) || [, kat])[1];
   const tile = (img, name, fn) => h('button', { class: 'tile', onclick: fn }, img, name);
-  schwebeMenue('kat-' + kat, titel, () => [kat === 'Struktur' && T.zettelPanel ? T.zettelPanel() : '', h('div', { class: 'tiles' }, kachelListe(kat, tile)),
+  schwebeMenue('kat-' + kat, titel, () => [kat === 'Struktur' && T.zettelPanel ? T.zettelPanel() : '', h('div', { class: 'tiles' }, T.bd && T.bd.ohneFertige ? T.bd.ohneFertige(kachelListe(kat, tile), kat) : kachelListe(kat, tile)),
     h('p', { class: 'hint' }, 'Antippen setzt das Element auf die Tafel – das Fenster bleibt offen, bis × getippt wird.')], 440);
 }
 async function fileToDataURL(file, max = 1800) {
