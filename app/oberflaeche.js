@@ -1944,7 +1944,7 @@ function kachelListe(kat, tile) {
     finally { lernenVorn = false; }
   }
   const vorlagen = ((T.GERUEST_VORLAGEN || {})[kat] || []).map(([em, name, d]) => tile(h('div', { class: 'em' }, em), name, () => { /* 📝 Gerüst als bearbeitbare Vorlage */
-    insertObj('geruest', { ...T.BAUSTEINE.geruest.def, ...d }); toast('Gerüst eingefügt – mit „✏️ Bearbeiten“ Texte ändern; im Kontextmenü ★ / ★★ / ★★★ für die Hilfen.', 3500); }));
+    if (typeof d === 'function') { d(); return; } insertObj('geruest', { ...T.BAUSTEINE.geruest.def, ...d }); toast('Gerüst eingefügt – mit „✏️ Bearbeiten“ Texte ändern; im Kontextmenü ★ / ★★ / ★★★ für die Hilfen.', 3500); }));
   /* Kacheln mit eigenem Menü statt eines einzelnen Bildes – gilt in beiden Kachel-Listen (mit und ohne Varianten);
      vorher landete in „➗ Mathe“ (hat Varianten) z. B. bei „Bruchstücke zum Legen“ nur das Vorschaubild auf der Tafel */
   const sonderKachel = k => {
@@ -2887,14 +2887,14 @@ function widget(title, body, x, y) {
   if (T._wz && T.widgetInNotizen) { // Classroom-Fenster: – einklappen (nur Titelleiste) und 📝 in die Notizen
     w._wz = T._wz; w.classList.add('cr-fenster');
     const mini = h('button', { class: 'wk-klein', title: 'Kleiner machen (nur die Titelleiste)', onclick: () => { const an = w.classList.toggle('mini'); mini.textContent = an ? '▢' : '–'; mini.title = an ? 'Wieder groß' : 'Kleiner machen (nur die Titelleiste)'; } }, '–');
-    head.insertBefore(mini, zu); head.insertBefore(h('button', { class: 'wk-notiz', title: 'In die Notizen legen – läuft dort weiter', onclick: () => { w.classList.remove('mini'); mini.textContent = '–'; T.widgetInNotizen(w); } }, '📝'), zu);
+    head.insertBefore(mini, zu); head.insertBefore(h('button', { class: 'wk-notiz', title: 'In die Notizen legen – läuft dort weiter', onclick: () => { w.classList.remove('mini'); mini.textContent = '–'; mini.title = 'Kleiner machen (nur die Titelleiste)'; T.widgetInNotizen(w); } }, '📝'), zu);
   }
   w.kopf = (...els) => { knoepfe.innerHTML = ''; knoepfe.append(...els.flat().filter(Boolean)); };
   const wb = h('div', { class: 'wb' }, body); Object.assign(w, { _head: head, _knoepfe: knoepfe, _zu: zu, _wb: wb, _titel: title });
   w.append(head, wb); document.body.append(w); w.style.zIndex = ++wz;
   if (w._wz) wzGriffe(w, wb); else groesseLasche(w, wb); /* alle anderen Fenster: unten eine Lasche zum Größe-Ändern */
   let d = null;
-  head.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; d = [e.clientX - w.offsetLeft, e.clientY - w.offsetTop]; head.setPointerCapture(e.pointerId); w.style.zIndex = ++wz; });
+  head.addEventListener('pointerdown', e => { if (e.target.closest('button, input, select, a')) return; d = [e.clientX - w.offsetLeft, e.clientY - w.offsetTop]; head.setPointerCapture(e.pointerId); w.style.zIndex = ++wz; });
   head.addEventListener('pointermove', e => { if (d) { w.style.left = T.clamp(e.clientX - d[0], 0, innerWidth - 80) + 'px'; w.style.top = T.clamp(e.clientY - d[1], 56, innerHeight - 60) + 'px'; } });
   head.addEventListener('pointerup', () => { d = null; });
   return w;
@@ -3076,6 +3076,9 @@ function phasenWidget() {
   };
   let w = null;
   w = widget('⏳ Phasentimer', [box], Math.max(20, innerWidth - 680), 80); zeichne();
+  w.band = () => { const p = phasen[idx], n = phasen[idx + 1]; /* ⏱ Laufband */
+    return fertig ? { zeit: '', anteil: 0, lauf: true, text: 'Geschafft! Alle Phasen sind vorbei.' } : !laeuft ? { zeit: '', anteil: 0, lauf: true, text: 'Noch nicht gestartet: ' + phasen.map(q => q.n).join(' · ') }
+      : { zeit: fmt(rest), anteil: rest / (p.m * 60), lauf: !pause, farbe: PFARBEN[idx % PFARBEN.length], text: (idx + 1) + '/' + phasen.length + ' · ' + p.n + (n ? '   ▸   danach: ' + n.n + ' (' + T.zahl(n.m, 1) + ' min)' : '   ▸   letzte Phase') }; };
   w.onclose = () => clearInterval(iv);
 }
 function timerWidget() {
@@ -3090,6 +3093,7 @@ function timerWidget() {
     h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { class: 'big', onclick: () => { rest = Math.max(0, rest - 60); show(); } }, '−1'), startBtn, h('button', { class: 'big', onclick: () => { rest += 60; total = Math.max(total, rest); show(); } }, '+1'),
       h('button', { class: 'big', onclick: () => { stopp = false; rest = total; show(); } }, '↺'), h('button', { class: 'big', onclick: () => { stopp = true; rest = 0; show(); } }, 'Stoppuhr'))], innerWidth - 560, 80);
   w.onclose = () => clearInterval(iv); show();
+  w.band = () => ({ zeit: fmt(rest), anteil: stopp ? null : rest / total, lauf: run, ende: !stopp && rest <= 0, text: '' }); /* ⏱ Laufband */
 }
 // ---------- Namenslisten aus CSV / Excel (.xlsx) – ohne Zusatzbibliothek ----------
 function zipLesen(buf) { // kleines ZIP-Lesen (Excel, Word): Dateinamen + lies(name, alsBytes)

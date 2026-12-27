@@ -275,8 +275,18 @@ const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encod
 /* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
 bd.katInhalt = kat => {
   const X = I(), alt = X.einfKat; X.einfKat = kat;
-  try { return [].concat(X.einfuegenInhaltKat()).slice(1).filter(Boolean); } finally { X.einfKat = alt; }
+  try { const l = [].concat(X.einfuegenInhaltKat()).slice(1).filter(Boolean); return kat === 'Sprachen' ? gliedern(l) : l; } finally { X.einfKat = alt; }
 };
+/* 💬 Sprachen: viele Kacheln, darum mit Zwischenüberschriften (Reihenfolge der Kacheln = EINF_TEILE, danach die Gerüste) */
+const SP_GRUPPEN = ['Deutsch: Wort, Satz und Text', 'Deutsch: Übersichten', 'Deutsch: Schreibpläne', 'Deutsch: Üben an der Tafel', 'Englisch und weitere Sprachen'];
+function gliedern(l) {
+  const i = l.findIndex(e => e.classList && e.classList.contains('tiles')); if (i < 0) return l;
+  const keys = [...I().EINF_TEILE.Sprachen.filter(k => T.BAUSTEINE[k.split(':')[0]]).map(k => k.startsWith('de_uebersicht') ? 1 : /^en_|^vokabeln/.test(k) ? 4 : 0),
+    ...((T.GERUEST_VORLAGEN || {}).Sprachen || []).map(v => typeof v[2] === 'function' ? 3 : /Writing/.test(v[1]) ? 4 : 2)];
+  const k = [...l[i].children]; if (k.length !== keys.length) return l; /* unerwartet: lieber ungegliedert */
+  const teile = SP_GRUPPEN.flatMap((n, g) => { const x = k.filter((_, j) => keys[j] === g); return x.length ? [h('h4', { class: 'ein-unter' }, n), h('div', { class: 'tiles' }, ...x)] : []; });
+  return [...l.slice(0, i), ...teile, ...l.slice(i + 1)];
+}
 const rwKachel = (id, name, bild, run) => { const el = h('button', { class: 'tile', onclick: run }, bild, name); T.favStern('einfuegen:rw:' + id, el); return el; };
 function erklaerungen() {
   const alle = h("button", { class: "big", title: "Übersicht aller Erklärungen mit eigener Suche", onclick: () => { T.rwZurueck = "einfuegen"; I().zeigeDock("mathe-rechenwege"); } }, sym("buch"), "Übersicht aller Erklärungen"); T.favStern("einfuegen:rwalle", alle);

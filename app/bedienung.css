@@ -12,6 +12,7 @@
 :root[data-bedien] .big.on, :root[data-bedien] .chip.on { background: var(--acc-soft); color: var(--acc-ink); border-color: var(--acc); }
 :root[data-bedien] :is(button, input, select, textarea):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 /* Symbole */
+button .emo-w { pointer-events: none; } /* Tippen auf Symbol oder Text im Knopf = Knopf */
 .sy, .emo { display: inline-flex; align-items: center; justify-content: center; flex: none; pointer-events: none; }
 .sy svg { width: 26px; height: 26px; display: block; }
 .emo { width: 1.25em; height: 1.25em; vertical-align: -.25em; } .emo > svg { width: 100% !important; height: 100% !important; display: block; }
@@ -366,3 +367,5 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 .pm-hint { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
 .pm-ton { display: flex; align-items: center; gap: 8px; padding: 2px 10px 2px 56px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .pm-ton input { width: 20px; height: 20px; margin: 0; } .pm-ton .pm-sy svg { width: 16px; height: 16px; }
+/* ✍️ Üben an der Tafel (sprachen_ueben.js) */
+.su-liste { display: grid; gap: 8px; margin: 10px 0 14px; } .su-zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 92px); gap: 8px; align-items: center; } .su-zeile .big { justify-content: center; min-height: 48px; padding: 0 6px; } @media (max-width: 620px) { .su-zeile { grid-template-columns: repeat(3, 1fr); } .su-zeile b { grid-column: 1 / -1; } }
