@@ -181,6 +181,14 @@ function choose(P, e, wx, wy) {
   // Lernuhr: Zeiger anfassen und drehen – auch wenn die Uhr gerade ausgewählt ist
   const uhr = S.tool !== 'radierer' && topObjAt(wx, wy);
   if (uhr && uhr.k === 'uhr') { const g = uhrGriff(P, uhr, wx, wy); if (g) return g; }
+  /* 👆 Vorlagen mit tippenAuswahl (fach_vorlagen.js): Feld auch mit dem Auswahl-Werkzeug antippen; ziehen verschiebt wie gewohnt */
+  { const ta = !P.ohneTipp && S.tool === 'auswahl' && topObjAt(wx, wy), Ba = ta && T.BAUSTEINE[ta.k];
+    if (Ba && Ba.tippen && (Ba.tippenAuswahl || (ta.d && ta.d.erarbeiten && Ba.__gen)) && T.teilAtAlle) { const gew = S.sel && S.sel.ids && S.sel.ids.has(ta.id), hg = gew && T.objHandles(ta, px()), amGriff = hg && [hg.scale, hg.rot, hg.move].some(q => q && Math.hypot(wx - q[0], wy - q[1]) <= 26 * px());
+      const tid = !amGriff && T.teilAtAlle(ta, wx, wy, Ba.tippenFuer);
+      if (tid) { let weiter = null; return {
+        move(Q, ev) { if (!weiter && Math.hypot(Q.x - Q.sx, Q.y - Q.sy) >= 10) { P.ohneTipp = true; weiter = choose(P, e, wx, wy) || idle(); } if (weiter && weiter.move) weiter.move(Q, ev); },
+        up(Q, ev) { if (weiter) { if (weiter.up) weiter.up(Q, ev); return; } if (!gew) select([ta.id]); Ba.tippen(T.page().items.find(i => i.id === ta.id) || ta, tid); },
+        cancel(Q) { if (weiter && weiter.cancel) weiter.cancel(Q); } }; } } }
   // Auswahl-Griffe
   const sh = selHit(wx, wy); if (sh) return sh(P);
   // 🧮 Formelkasten: ziehen = verschieben, Zeile antippen = „?“ ↔ offen

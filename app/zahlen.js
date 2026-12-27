@@ -8,8 +8,8 @@
 'use strict';
 (function () {
 const B = T.BAUSTEINE, h = T.h;
-const AUSNAHMEN = new Set(['text', 'formel', 'bild', 'ukarte', 'uziel', 'uknopf', 'loesung', 'kacheln', 'abdeckung', 'bruchstrahl', 'bruchstueck', 'bruchganzes', 'bruchvorlage', 'bruchpfeil', 'runden']); /* Brüche: eigenes, einfaches Menü (bruchstuecke.js) */
-const OHNE_ZAHLEN = new Set(['sp_turnier', 'sp_teams', 'be_uebersicht']); /* Zahlen kommen dort aus dem Ablauf (Spielnummern, Haken) */
+const AUSNAHMEN = new Set(['tb', 'text', 'formel', 'bild', 'ukarte', 'uziel', 'uknopf', 'loesung', 'kacheln', 'abdeckung', 'bruchstrahl', 'bruchstueck', 'bruchganzes', 'bruchvorlage', 'bruchpfeil', 'runden']); /* Brüche: eigenes, einfaches Menü (bruchstuecke.js) */
+const OHNE_ZAHLEN = new Set(['sp_turnier', 'sp_teams', 'be_uebersicht', 'wi_steuer']); /* Zahlen kommen dort aus dem Ablauf (Spielnummern, Haken) */
 const ZAHL = /\d+(?:[.,]\d+)*/g;
 const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -193,7 +193,7 @@ function einrichten(k) {
   /* Antippen im Direkt-Modus: Text öffnen; sonst wie bisher (tippenFuer sagt der Eingabe, welche Teile hier gemeint sind) */
   const tAlt = Bk.tippen, fuerAlt = Bk.tippenFuer;
   Bk.tippen = (o, id) => { if (/^x\d+$/.test(id)) return direktFeld(o, +id.slice(1)); return tAlt && tAlt(o, id); };
-  Bk.tippenFuer = id => /^[xt]\d+$/.test(id) || (!!tAlt && (!fuerAlt || fuerAlt(id))); /* t<Nr> = 🙈 Erarbeiten (erarbeiten.js) */
+  Bk.tippenFuer = id => id === 'talle' || /^[xt]\d+$/.test(id) || (!!tAlt && (!fuerAlt || fuerAlt(id))); /* t<Nr> = 🙈 Erarbeiten (erarbeiten.js) */
   const sAlt = Bk.schnell;
   /* nur anbieten, was es auf dieser Tafel gibt: Texte nur bei Text, Zahlen nur bei Zahlen */
   const inhalt = d => { try { const s = roh({ k, d }), t = texteFinden(s), sp = gesperrt(k, d); return { text: t.some((z, i) => !sp.has(i)), zahl: t.some((z, i) => /\d/.test(z) && !sp.has(i)), gedreht: /<text [^>]*transform="[^"]*rotate\(/.test(s) }; } catch (e) { return { text: true, zahl: true }; } };

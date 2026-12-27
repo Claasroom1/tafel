@@ -128,6 +128,7 @@ B[key] = { name, gruppe: 'Sprache', def: { thema: erstes, leer: false },
   } };
 B[key].schnell = [{ l: '⬜ Leer / ausgefüllt', f: dd => ({ d: { ...dd, leer: !dd.leer } }) }];
 };
+T.uebersichtBauen = bauen; /* auch für andere Fächer (fach_vorlagen.js) */
 bauen('de_uebersicht', 'Deutsch-Übersicht', THEMEN, 'wortarten', '📚'); bauen('en_uebersicht', 'Englisch-Übersicht', EN, 'verben1', '📗');
 const KN = { wortarten: 'Übersicht: Wortarten', verbarten: 'Übersicht: Verben', starkeverben: 'Starke Verben', steigerung: 'Adjektive steigern', pronomen: 'Übersicht: Pronomen', personal: 'Personalpronomen (ich, mir, mich)', praepositionen: 'Präpositionen und Fälle', konjunktionen: 'Konjunktionen (weil, dass …)', faelle: 'Die vier Fälle', satzglieder: 'Satzglieder erfragen', dasdass: 'das oder dass?', sinne: 'Beschreiben mit allen Sinnen',
   textsorten: 'Textsorten im Vergleich', strategien: 'Rechtschreibstrategien', gross: 'Groß oder klein?', slaute: 's, ss oder ß?', kommas: 'Kommaregeln' }, KE = { verben1: 'Irregular verbs 1', verben2: 'Irregular verbs 2', pronomen: 'Pronouns' };

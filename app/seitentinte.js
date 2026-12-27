@@ -12,11 +12,11 @@
   const KNOPF = {
     ln_karten: /^dreh\d+$/, achsvorlage: /^loes$/, ln_kompetenz: /_/, ln_tagebuch: /_/, ln_lernzeit: /^ok\d+$/,
     ms_mindmap: /^u\d+$/, ms_lernplan: /^k\d+$/, al_auftrag: /^so_/, al_stationen: /^ok\d+$/, al_tagesplan: /^(ok|sy)\d+$/,
-    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/
+    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/, ma_einheiten: /^(e\d+|uv|un|gr)$/, ma_teilbar: /^p\d+$/, kl_projekt: /^z\d+$/, tb: /./, wi_steuer: /./
   };
   /* aufgerufen aus eingabe.js, wenn der Stift schreiben würde. schreib() startet den normalen Strich. */
   T.stiftKnopf = (P, o, wx, wy, schreib) => {
-    const re = o && KNOPF[o.k], Bt = re && B[o.k]; if (!Bt || !Bt.tippen || !T.teilAtAlle) return null;
+    const re0 = o && KNOPF[o.k], erarb = o && o.d && o.d.erarbeiten, re = (re0 || erarb) && { test: id => !!(re0 && re0.test(id)) || (!!erarb && id === 'talle') }, Bt = re && B[o.k]; /* talle = Knopf „Alle Lösungen“ (erarbeiten.js) */ if (!Bt || !Bt.tippen || !T.teilAtAlle) return null;
     const tid = T.teilAtAlle(o, wx, wy, id => re.test(id) && (!Bt.tippenFuer || Bt.tippenFuer(id))); if (!tid) return null;
     let w = null; const t0 = performance.now();
     return {
@@ -53,6 +53,10 @@
       return [x / g.w, y / g.h, cw / g.w, ch / g.h]; }); };
   const alt = T.bausteinAendern;
   T.bausteinAendern = (o, akt) => {
+    if (o && o.k === 'tb' && !akt.aus && T.tafelbild) { /* 🧩 Tafelbild: eigene Schrift im Feld macht der Lösung Platz und kommt beim Verdecken wieder */
+      const vorher = T.tafelbild.offen(o.d); alt(o, akt); const n = T.page().items.find(i => i.id === o.id); if (!n || n === o || n.d.text !== o.d.text || n.d.form !== o.d.form) return;
+      const nachher = T.tafelbild.offen(n.d); if (nachher.length !== vorher.length) return;
+      T.seitenTinte(o, n, vorher.map((v, i) => ({ r: v.r, alt: (v.auf ? 'l' : 's') + i, neu: (nachher[i].auf ? 'l' : 's') + i })).filter(z => z.alt !== z.neu)); T.render(); T.renderOver && T.renderOver(); return; }
     if (!o || o.k !== 'ln_karten' || akt.aus) return alt(o, akt);
     const dA = { ...B.ln_karten.def, ...o.d }; alt(o, akt);
     const n = T.page().items.find(i => i.id === o.id); if (!n || n === o) return;

@@ -34,7 +34,7 @@ function zeichneTafel(ctx, W, H) {
     const v = hgElement();
     if (v) { const f = Math.min(W / v.videoWidth, H / v.videoHeight), vw = v.videoWidth * f, vh = v.videoHeight * f; try { ctx.drawImage(v, (W - vw) / 2, (H - vh) / 2, vw, vh); } catch (e) {} }
   }
-  for (const id of ['cMain', 'cLive', 'cOver']) { const c = cv[id]; if (c && c.width) ctx.drawImage(c, b.x * d, b.y * d, b.w * d, b.h * d, 0, 0, W, H); }
+  for (const id of ['cMain', 'cWetter', 'cLive', 'cOver']) { const c = cv[id]; if (c && c.width) ctx.drawImage(c, b.x * d, b.y * d, b.w * d, b.h * d, 0, 0, W, H); }
 }
 function tafelBild(maxB) { const g = zielGroesse(maxB), c = document.createElement('canvas'); c.width = g.w; c.height = g.h; zeichneTafel(c.getContext('2d'), g.w, g.h); return c; }
 

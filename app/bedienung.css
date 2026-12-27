@@ -369,3 +369,20 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 .pm-ton input { width: 20px; height: 20px; margin: 0; } .pm-ton .pm-sy svg { width: 16px; height: 16px; }
 /* ✍️ Üben an der Tafel (sprachen_ueben.js) */
 .su-liste { display: grid; gap: 8px; margin: 10px 0 14px; } .su-zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 92px); gap: 8px; align-items: center; } .su-zeile .big { justify-content: center; min-height: 48px; padding: 0 6px; } @media (max-width: 620px) { .su-zeile { grid-template-columns: repeat(3, 1fr); } .su-zeile b { grid-column: 1 / -1; } }
+
+/* ☰ Kontextmenü: Kopf und die immer gleichen Knöpfe bleiben beim Rollen stehen */
+#selbar .sel-kopf { position: sticky; top: -6px; z-index: 2; background: var(--surface); padding: 6px 0 2px; margin-top: -6px; }
+#selbar .sel-fuss { position: sticky; bottom: -6px; z-index: 2; background: var(--surface); padding-bottom: 6px; margin-bottom: -6px; }
+#selbar > * { flex-shrink: 0; }
+#selbar .sel-fuss .chipzeile { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#selbar .sel-fuss .chipzeile button.chip { width: auto; min-width: 0; height: 48px; }
+#selbar .sel-fuss .sel-trenner { margin: 4px; }
+#selbar { max-width: 300px; scrollbar-width: thin; }
+/* Füll- und Winkelfarben im Farbfenster schmal gesetzt */
+.stil-form .row { max-width: 380px; gap: 6px; }
+#pop .stil-form button.big { gap: 7px !important; padding: 0 9px; min-width: 0; }
+#dock .cr-qr svg { width: 210px; height: 210px; }
+/* 🧩 aufklappbare Überschriften unter Einfügen */
+.ein-fach { margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } .ein-fach > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; font-size: 16px; font-weight: 600; cursor: pointer; list-style: none; }
+.ein-fach > summary::-webkit-details-marker { display: none; } .ein-fach > summary::before { content: ''; width: 8px; height: 8px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; } .ein-fach[open] > summary::before { transform: rotate(45deg); }
+.ein-fach > summary small { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 14px; } .ein-fach > .tiles { padding: 4px 10px 12px; }

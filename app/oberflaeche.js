@@ -366,7 +366,6 @@ function classroomPanel() {
     h('h3', {}, 'Klasse führen'), h('div', { class: 'tiles klein' }, kachel('🤫', 'Arbeits­symbole', C.arbeit), kachel('🚦', 'Ampel', C.ampel), kachel('🔊', 'Lautstärke', C.laut)),
     h('h3', {}, 'Mitmachen'), h('div', { class: 'tiles klein' }, kachel('📊', 'Umfrage', C.umfrage), kachel('🏆', 'Punkte­stand', C.punkte), C.quiz ? kachel('🔔', 'Team-Quiz (Buzzer)', C.quiz) : '', C.buzzer ? kachel('🛎', 'Buzzer richtig / falsch', C.buzzer) : ''), /* 📢 Ruhe-Buzzer entfernt (Wunsch der Lehrkraft) */
     h('h3', {}, 'Zufall & Gruppen'), h('div', { class: 'tiles klein' }, kachel('🎯', 'Namen ziehen', zufallWidget), kachel('🎡', 'Glücksrad', C.gluecksrad), kachel('👥', 'Gruppen bilden', C.gruppen), kachel('🎲', 'Würfel', wuerfelWidget)),
-    h('h3', {}, 'Teilen'), h('div', { class: 'tiles klein' }, kachel('🔳', 'QR-Code', C.qr)),
     T.feiernDialog ? h('h3', {}, 'Feiern') : '', T.feiernDialog ? h('div', { class: 'tiles klein' }, kachel('🎉', 'Feiern', () => T.feiernDialog())) : '', /* Konfetti, Geburtstag, Glückwunsch */
     h('p', { class: 'hint' }, 'Die Werkzeuge öffnen sich als kleine Fenster auf der Tafel und lassen sich an der Titelleiste verschieben. 📝 im Fenster legt das Werkzeug in die offene Notiz (sonst in den Reiter „🎒 Classroom“) – dort läuft es weiter.')];
 }
@@ -671,11 +670,11 @@ function formChips(g, sel) {
   const alle = k => sel.every(i => i[k]);
   if (sel.some(i => (T.formMasse && T.formMasse(i)) || i.fz === 'winkel')) g.append(bemassTabelle(sel.map(i => i.id), neuBauen)); /* Bemaßung direkt im Kontextmenü */
   g.append(T.chipZeile([
-    sel.some(i => i.closed || i.kw) ? { sym: '🪣', title: 'Füllung ein/aus', an: alle('fl'), fn: () => schalte('fl', !alle('fl'), S.formFuell || '#fde68a') } : null,
-    { sym: '🎨 Farben', title: 'Füllfarbe und Winkelfarbe', an: false, fn: b => messenPop(b) }]));
+    sel.some(i => i.closed || i.kw) ? { sym: '🪣', title: 'Füllung ein/aus', an: alle('fl'), fn: () => schalte('fl', !alle('fl'), S.formFuell || '#fde68a') } : null]));
 }
 // 🎨 Farben der gewählten Form(en): Füllfarbe, Winkelfarbe
 function messenPop(el) { const neu = () => openPop(el, ...formFarbZeilen(neu)); neu(); }
+T.formFarbZeilen = formFarbZeilen; /* Füllung und Winkelfarbe stehen jetzt mit unter 🎨 (bedienung.js, stilPop) */
 function formFarbPop(el) { openPop(el, ...formFarbZeilen(() => formFarbPop(el))); }
 function formInhalt(neu, schwebend) {
   // links: Formen untereinander, nach Art getrennt – rechts: Linienart, Winkel, Füllung, Winkelfarbe
@@ -1196,13 +1195,14 @@ T.placeSelBar = anchor => {
   const alleFest = items.length && items.every(i => i.fest);
   const idsK = items.map(i => i.id).join(); if (idsK !== selStufeIds) { selStufeIds = idsK; selStufe = 0; } /* neue Auswahl: Menü zu */
   if (teil && selStufe < 1) selStufe = 1; /* Feld angetippt: Feld-Menü gleich zeigen */
-  const key = items.map(i => i.id + (i.t === 's' ? (i.kw ? 'k' : '') + (i.wk ? 'w' : '') + (i.wkAus ? 'a' : '') : '')).join() + (T.page().winkelAus ? 'W' : '') + (one ? one.k + (one.r ? 'r' : '') + ((one.d && one.d.art) || '') + ((one.d && (one.d.form || one.d.koerper)) || '') + (one.d && one.d.texteDirekt ? 'T' : '') + (one.d && one.d.erarbeiten ? 'E' : '') : '') + (alleFest ? 'f' : '') + '|' + (teil || '') + '|s' + selStufe;
+  const zustand = one && selStufe && Bk && typeof Bk.schnell === 'function' ? T.bd.menuZustand(one, Bk) : ''; /* Knöpfe wechseln mit dem Zustand (zeigen/verbergen …) */
+  const key = zustand + items.map(i => i.id + (i.t === 's' ? (i.kw ? 'k' : '') + (i.wk ? 'w' : '') + (i.wkAus ? 'a' : '') : '')).join() + (T.page().winkelAus ? 'W' : '') + (one ? one.k + (one.r ? 'r' : '') + ((one.d && one.d.art) || '') + ((one.d && (one.d.form || one.d.koerper)) || '') + (one.d && one.d.texteDirekt ? 'T' : '') + (one.d && one.d.erarbeiten ? 'E' : '') : '') + (alleFest ? 'f' : '') + '|' + (teil || '') + '|s' + selStufe;
   if (selbar.dataset.key !== key) {
-    selbar.dataset.key = key; selbar.innerHTML = '';
+    selbar._rollen = selbar.dataset.ids === idsK ? selbar.scrollTop : 0; selbar.dataset.ids = idsK; selbar.dataset.key = key; selbar.innerHTML = '';
     const akt = () => T.page().items.find(i => i.id === one.id); // immer die aktuelle Fassung des Bausteins
     // Kontextmenü als Liste untereinander, nach Kategorien gruppiert, getrennt durch Linien
     const gruppe = (titel, cls) => { if (selbar.querySelector('.selgruppe')) selbar.append(h('div', { class: 'sel-trenner' })); const g = h('div', { class: 'selgruppe' + (cls ? ' ' + cls : '') }, titel ? h('div', { class: 'sel-titel' }, titel) : ''); selbar.append(g); return g; };
-    const knopf = (g, t, fn, title, cls) => { const k = h('button', { onclick: fn, title, class: cls || '' }, t); g.append(k); return k; };
+    const knopf = (g, t, fn, title, cls) => { const k = h('button', { onclick: fn, title, class: cls || '' }, T.bd.menuText(t)); g.append(k); return k; };
     const stufe = n => { selStufe = n; selbar.dataset.key = ''; T.renderOver(); };
     const linienSel = items.filter(i => i.t === 's' && i.m === 'line' && !i.an);
     const satz = T.page().aufgabenSatz, imSatz = !!(satz && items.some(i => i.ag === satz.ag));
@@ -1251,22 +1251,24 @@ T.placeSelBar = anchor => {
       knopf(gruppe(), '🔓 Lösen', () => setzeFest(false), 'Wieder verschiebbar machen');
     } else { /* ⭐ das Wichtigste für den Unterricht direkt am Objekt – alles andere: ⚙ Alle Einstellungen (Seitenleiste) */
       const kannBearb = one && ((Bk && Bk.felder.length) || one.k === 'text' || one.k === 'graph');
-      gruppe('', 'chips').append(T.chipZeile([
+      const fuss = h('div', { class: 'sel-fuss' }), rein = g => { const v = g.previousElementSibling; if (v && v.classList.contains('sel-trenner') && fuss.children.length) fuss.append(v); fuss.append(g); if (!fuss.isConnected) selbar.append(fuss); return g; }; /* bleibt beim Rollen unten stehen */
+      rein(gruppe('', 'chips')).append(T.chipZeile([
         kannBearb ? { sym: '✏️', title: one.k === 'graph' ? 'Im Plotter öffnen' : 'Bearbeiten', fn: () => T.editObj(akt()) } : null,
         { sym: '⧉', title: 'Duplizieren', fn: duplicateSel },
-        { sym: '⬆', title: 'Nach vorne (auch vor Handschrift)', fn: () => orderSel(1) },
+        T.bd.stilGeht() ? { sym: '🎨', title: 'Farbe, Stärke und Linienart ändern', fn: b => T.bd.stilPop(b) } : null,
+        { sym: '⬆', title: 'Nach vorn (auch vor Handschrift)', fn: () => orderSel(1) },
         { sym: '⬇', title: 'Nach hinten', fn: () => orderSel(-1) },
         { sym: '🔒', title: 'Fixieren – verrutscht nicht mehr', fn: () => { setzeFest(true); toast('Fixiert – Antippen › 🔓 Lösen.', 2200); } },
         /* 🔗 mehrere gewählt: direkt als Gruppe verbinden bzw. ⛓ Verbindung lösen */
-        items.length > 1 && !(items[0].grp && items.every(i => i.grp === items[0].grp)) ? { sym: '🔗', title: 'Verbinden (als Gruppe) – wird dann immer zusammen gegriffen', fn: verbindenSel } : null,
-        items.some(i => i.grp) ? { sym: '⛓', title: 'Verbindung lösen – Teile wieder einzeln greifen', fn: loesenSel } : null]));
-      { const an = T.bd.durchAn(); knopf(gruppe(), an ? '◐ Wieder deckend' : '◐ Durchscheinen lassen', () => T.bd.durchUm(), 'Halb durchsichtig – feiner einstellbar unter Alle Einstellungen', an ? 'on' : ''); }
-      knopf(gruppe(), '⚙ Alle Einstellungen …', () => { eigenOffen = true; eigenZeichnen(); }, 'Bearbeiten, Kopieren & Verschieben, Anordnen, Animation … in der Seitenleiste', 'sel-mehr');
+        items.length > 1 && !(items[0].grp && items.every(i => i.grp === items[0].grp)) ? { sym: '🔗', title: 'Gruppieren – wird dann immer zusammen gegriffen', fn: verbindenSel } : null,
+        items.some(i => i.grp) ? { sym: '⛓', title: 'Gruppe lösen – Teile wieder einzeln greifen', fn: loesenSel } : null]));
+      { const an = T.bd.durchAn(); knopf(rein(gruppe()), an ? '◐ Wieder deckend' : '◐ Durchscheinen', () => T.bd.durchUm(), 'Halb durchsichtig – feiner einstellbar unter Alle Einstellungen', an ? 'on' : ''); }
+      knopf(rein(gruppe()), '⚙ Alle Einstellungen …', () => { eigenOffen = true; eigenZeichnen(); }, 'Bearbeiten, Kopieren & Verschieben, Anordnen, Animation … in der Seitenleiste', 'sel-mehr');
     }
     }
   }
   if (eigenOffen) eigenZeichnen();
-  selbar.style.display = 'flex';
+  selbar.style.display = 'flex'; if (selbar._rollen != null) { selbar.scrollTop = selbar._rollen; selbar._rollen = null; }
   const w = selbar.offsetWidth, hh = selbar.offsetHeight;
   const pl = document.getElementById('punkteleiste'), oben = pl ? pl.getBoundingClientRect().bottom + 8 : 64; // nicht über die Abstimmungsleiste legen
   // Liste NEBEN dem Element (rechts, sonst links) – so verdeckt sie nichts; oben bündig mit dem Element
@@ -1276,8 +1278,8 @@ T.placeSelBar = anchor => {
   selbar.style.left = left + 'px'; selbar.style.top = T.clamp(y, oben, Math.max(oben, innerHeight - hh - 90)) + 'px';
 };
 // 🔗 Verbinden / ⛓ Lösen – im Kontextmenü (Symbolzeile) und unter ⚙ Alle Einstellungen › Anordnen
-function verbindenSel() { if (!S.sel) return; const g = T.uid(); T.snap(); T.page().items = T.page().items.map(i => S.sel.ids.has(i.id) ? { ...i, grp: g } : i); selbar.dataset.key = ''; T.renderOver(); toast('Verbunden – wird jetzt immer zusammen gegriffen.', 2200); }
-function loesenSel() { if (!S.sel) return; T.snap(); T.page().items = T.page().items.map(i => S.sel.ids.has(i.id) && i.grp ? (({ grp, ...rest }) => rest)(i) : i); selbar.dataset.key = ''; T.renderOver(); toast('Gelöst – Teile lassen sich wieder einzeln greifen.', 2200); }
+function verbindenSel() { if (!S.sel) return; const g = T.uid(); T.snap(); T.page().items = T.page().items.map(i => S.sel.ids.has(i.id) ? { ...i, grp: g } : i); selbar.dataset.key = ''; T.renderOver(); toast('Gruppiert – wird jetzt immer zusammen gegriffen.', 2200); }
+function loesenSel() { if (!S.sel) return; T.snap(); T.page().items = T.page().items.map(i => S.sel.ids.has(i.id) && i.grp ? (({ grp, ...rest }) => rest)(i) : i); selbar.dataset.key = ''; T.renderOver(); toast('Gruppe gelöst – Teile lassen sich wieder einzeln greifen.', 2200); }
 // ⚙ Alle Einstellungen der Auswahl: eigene Seitenleiste (Bearbeiten · Kopieren & Verschieben · Anordnen) – am Objekt bleibt nur das Wichtigste
 var eigenOffen = false; /* var: placeSelBar kann vorher laufen */
 const eigenEl = h('div', { id: 'eigenPanel' }); document.body.append(eigenEl);
@@ -1300,6 +1302,7 @@ function eigenZeichnen() {
       if (one && ((Bk && Bk.felder.length) || one.k === 'text' || one.k === 'graph')) knopf(gb, one.k === 'graph' ? '📈 Im Plotter öffnen' : '✏️ Bearbeiten', () => T.editObj(akt()));
       knopf(gb, '✨ Animation', e => T.aufPop(e.currentTarget), 'Animation: Effekt, Start und Reihenfolge (öffnet den Animationsbereich)');
       if (items.some(i => i.t === 's' && i.m !== 'hl')) knopf(gb, '🎨 Effekt', e => effektPop(e.currentTarget), 'Schatten, Graffiti oder Neon für die Handschrift');
+      if (T.bd.stilGeht()) knopf(gb, '🖍 Farbe und Stärke', e => T.bd.stilPop(e.currentTarget), 'Farbe, Stärke und Linienart ändern');
       deckkraftRegler(gb);
       const gk = gruppe('Kopieren & Verschieben');
       knopf(gk, '⧉ Duplizieren', duplicateSel, 'Duplizieren – ein zweites Exemplar gleich daneben auf dieser Seite');
@@ -1309,12 +1312,12 @@ function eigenZeichnen() {
       if (T.inNotizen) knopf(gk, '📥 In Notizen', () => T.inNotizen(), 'Von der Tafel in die Ablage-Notiz legen – von dort jederzeit zurückholen');
       if (T.alsVorlage) knopf(gk, '📌 Als Vorlage speichern', () => T.alsVorlage(), 'Das Markierte als eigene Vorlage speichern – später unter Vorlagen › 📌 Meine Vorlagen');
       const ga = gruppe('Anordnen');
-      knopf(ga, '⬆ Nach vorne', () => orderSel(1)); knopf(ga, '⬇ Nach hinten', () => orderSel(-1));
+      knopf(ga, '⬆ Nach vorn', () => orderSel(1)); knopf(ga, '⬇ Nach hinten', () => orderSel(-1));
       if (one && one.r) knopf(ga, '⟲ Drehung 0°', () => { T.snap(); T.replaceItem({ ...akt(), r: 0 }); T.renderOver(); });
       // 🔗 Selbst festlegen, was zusammengehört: verbundene Elemente werden immer gemeinsam gegriffen, verschoben, gedreht
       const gid = items.length > 1 && items[0].grp && items.every(i => i.grp === items[0].grp) ? items[0].grp : null;
-      if (items.length > 1 && !gid) knopf(ga, '🔗 Verbinden (als Gruppe)', verbindenSel, 'Die ausgewählten Elemente fest zusammenfassen');
-      if (items.some(i => i.grp)) knopf(ga, '⛓ Verbindung lösen', loesenSel, 'Gruppe wieder auflösen');
+      if (items.length > 1 && !gid) knopf(ga, '🔗 Gruppieren', verbindenSel, 'Die ausgewählten Elemente fest zusammenfassen');
+      if (items.some(i => i.grp)) knopf(ga, '⛓ Gruppe lösen', loesenSel, 'Gruppe wieder auflösen');
       knopf(ga, '🔒 Fixieren', () => { setzeFest(true); toast('Fixiert – verrutscht nicht mehr beim Schreiben. Antippen › 🔓 Lösen.', 2600); }, 'Festmachen: lässt sich nicht mehr versehentlich verschieben');
       knopf(gruppe(''), '🗑 Löschen', deleteSel, '', 'warn');
   }
@@ -1949,6 +1952,7 @@ function kachelListe(kat, tile) {
      vorher landete in „➗ Mathe“ (hat Varianten) z. B. bei „Bruchstücke zum Legen“ nur das Vorschaubild auf der Tafel */
   const sonderKachel = k => {
     if (k === 'schaltzeichen') { schaltzeichenMenue(); return true; } /* schwebendes Menü: Bauteile direkt antippen */
+    if (T.KACHEL_MENUES && T.KACHEL_MENUES[k]) { T.KACHEL_MENUES[k](); return true; } /* eigenes Schwebemenü, z. B. Wettersymbole (fach_vorlagen.js) */
     if (k === 'ablauf' && T.ablaufMenue) { T.ablaufMenue(); return true; } /* schwebendes Menü: Abläufe */
     if (k === 'bruchstuecke' && T.bruchstueckeMenue) { T.bruchstueckeMenue(); return true; } /* 🍕 Form und Anzahl wählen, dann n bewegliche Stücke */
     if (k === 'bruchstrahl' && T.bruchstrahlDialog) { const o = insertObj(k, { ...T.BAUSTEINE[k].def }); setTimeout(() => T.bruchstrahlDialog(o), 80); return true; } /* 📏 gleich die Brüche eingeben */

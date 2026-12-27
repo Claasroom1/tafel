@@ -486,7 +486,7 @@ const KAP = [
       async () => { await tippe(() => document.querySelector('#selbar .sel-kopf button[title^="Schließen"]'), '✕ schließt das Menü.'); S.sel = null; T.renderOver(); }
     ] },
   { id: 'classroom', ico: '⏱', titel: 'Klasse',
-    text: ['„Klasse“ enthält die Werkzeuge für die Klasse: Klassenliste und Sitzplan, Timer und Stoppuhr, Phasentimer, Arbeitssymbole, Ampel, Lautstärke, Umfrage, Punktestand, Buzzer, Namen ziehen, Glücksrad, Gruppen bilden, Würfel, QR-Code und Feiern.',
+    text: ['„Klasse“ enthält die Werkzeuge für die Klasse: Klassenliste und Sitzplan, Timer und Stoppuhr, Phasentimer, Arbeitssymbole, Ampel, Lautstärke, Umfrage, Punktestand, Buzzer, Namen ziehen, Glücksrad, Gruppen bilden, Würfel und Feiern. Den QR-Code finden Sie unter „Einfügen“.',
       'In der Leiste stehen Ihre ⭐ Favoriten; „☰ Alle ▾“ klappt alle Werkzeuge auf – ☆ daneben nimmt eines in die Favoriten. Die Werkzeuge öffnen sich als kleine Fenster; × schließt, 📝 legt sie in die Notizen.'],
     schritte: ['„Klasse“ antippen, dann „☰ Alle ▾“.', 'Ein Werkzeug antippen, z. B. „Timer / Stoppuhr“.', 'Im Fenster bedienen (Zeit wählen, ▶ Start).', '× schließt das Fenster.', 'Klassenliste und Sitzplan liegen ganz oben unter „Klasse“.'],
     video: [

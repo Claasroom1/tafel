@@ -210,7 +210,7 @@ bd.kontext = () => {
   else if (t === 'auswahl') {
     if (selN) { const fest = T.page().items.filter(i => S.sel.ids.has(i.id)).every(i => i.fest);
       if (fest) k.append(kn('Lösen', false, () => { X.setzeFest(false); neu(); }, 'Wieder verschiebbar machen', 'offen'));
-      else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), ...gruppenKnoepfe(kn), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
+      else k.append(h('div', { class: 'ko-gr' }, kn('Duplizieren', false, X.duplicateSel, '', 'kopie'), ...gruppenKnoepfe(kn), kn('Nach vorn', false, () => X.orderSel(1), '', 'hoch'), kn('Nach hinten', false, () => X.orderSel(-1), '', 'runter'), ...(bd.stilGeht() ? [kn('Farbe', false, e => bd.stilPop(e.currentTarget), 'Farbe, Stärke und Linienart ändern', 'palette')] : []), kn('Durchscheinen', bd.durchAn(), () => bd.durchUm(), 'Halb durchsichtig – nochmals antippen: wieder deckend', 'durch'), kn('Fixieren', false, () => { X.setzeFest(true); neu(); }, 'Verrutscht nicht mehr', 'schloss'), kn('Löschen', false, () => { X.deleteSel(); neu(); }, '', 'muell')), tr(), kn('Alle Einstellungen', false, () => X.eigenAuf(), '', 'regler')); }
     if (X.hatAblage()) k.append(kn('Einfügen', false, () => X.einfuegenAblage(), 'Kopiertes einfügen (Strg+V)', 'kopie'));
   }
   if (['stift', 'marker', 'radierer', 'text'].includes(t) && !X.laserAn()) k.append(tr(), kn('Fixieren', !!T.opts.kontextFest, () => { T.opts.kontextFest = !T.opts.kontextFest; T.saveOpts(); kAus = false; kSig = ''; bd.kontext(); I().toast(T.opts.kontextFest ? 'Leiste fixiert – sie bleibt beim Schreiben und Wischen offen.' : 'Leiste schließt sich wieder beim Schreiben und Wischen.', 2200); }, 'Leiste bleibt beim Schreiben und Wischen geöffnet', 'pin')); /* 📌 Stift- und Schwammleiste fixieren */
@@ -246,6 +246,34 @@ bd.durchUm = () => {
   T.page().items = T.page().items.map(i => { if (!S.sel.ids.has(i.id)) return i; const c = { ...i }; if (an) delete c.alpha; else c.alpha = 0.5; return c; });
   T.render(); T.selMenueNeu && T.selMenueNeu(); T.renderOver(); T.changed && T.changed(); kSig = ''; bd.kontext();
 };
+/* ☰ Kontextmenü: überall dieselben Wörter und Zeichen – gilt für die Knöpfe aller Bausteine (nur Anzeige, die Bausteine selbst bleiben unverändert) */
+const MENU_WORT = { 'Namen ein/aus': '🏷 Namen ein/aus', 'Namen': '🏷 Namen ein/aus', 'Städte ein/aus': '🏙 Städte ein/aus', 'Städte': '🏙 Städte ein/aus', 'Flüsse': '💧 Flüsse ein/aus', 'Landschaften': '🏞 Landschaften ein/aus', 'Gradnetz ein/aus': '🌐 Gradnetz ein/aus', 'Gradnetz': '🌐 Gradnetz ein/aus',
+  'Bruch zeigen': '½ Bruch ein/aus', 'Klebelaschen ein/aus': '✂ Klebelaschen ein/aus', 'Maße ein/aus': '📏 Maße ein/aus', 'Zeiger ein/aus': '🕒 Zeiger ein/aus', 'Ausgleichsgerade': '📈 Ausgleichsgerade ein/aus', 'alle kleiner': '⤡ alle Felder kleiner', 'Karten kleiner': '⤡ Karten kleiner', 'Ansicht: nebeneinander / umdrehen': '🔁 Ansicht: nebeneinander / umdrehen',
+  '⬜ Leer/gefüllt': '⬜ Leer / ausgefüllt', '⬜ Leer / beschriftet': '⬜ Leer / ausgefüllt', '🙈 Leer / ausgefüllt': '⬜ Leer / ausgefüllt', '🧹 Leer ein/aus': '⬜ Leer / ausgefüllt', '💬 Examples on/off': '💬 Beispiele ein/aus', '🔧 Form on/off': '🔧 Form ein/aus', '⬜ Alle Haken weg': '↺ Alle Haken weg', '👁 Lösung': '👁 Lösung zeigen',
+  '+5 min': '＋ 5 Minuten', '− Unterpunkte (je Ast einer weniger)': '− Unterpunkt an jedem Ast', '· Umrechnungszahlen ein/aus': '🔢 Umrechnungszahlen ein/aus', '° Gradbereiche ein/aus': '📐 Gradbereiche ein/aus', '▶ Nächstes Netz': '➡ Nächstes Netz', '▶ Nächster Körper': '➡ Nächster Körper', '▶ Nächster': '➡ Nächster Impuls',
+  'Zeile niedriger': '↕ Zeile niedriger', 'Spalte schmaler': '↔ Spalte schmaler', 'Feld niedriger': '↕ Feld niedriger', 'Feld kleiner': '⤡ Feld kleiner' };
+bd.menuText = t => (typeof t === 'string' && MENU_WORT[t]) || t;
+let mzD = null, mzT = ''; /* nur neu bestimmen, wenn der Baustein wirklich geändert wurde */
+bd.menuZustand = (o, Bk) => { if (o.d !== mzD) { mzD = o.d; try { mzT = Bk.schnell({ ...Bk.def, ...o.d }).map(a => a.l || '').join() + '|'; } catch (e) { mzT = ''; } } return mzT; };
+/* 🎨 Farbe, Stärke, Linienart nachträglich ändern: Handschrift, Marker, Formen, Text – auch mehrere zusammen */
+const gewaehlt = () => S.sel && S.board ? T.page().items.filter(i => S.sel.ids.has(i.id) && !i.fest) : [];
+const faerbbar = i => i.t === 's' || i.k === 'text';
+bd.stilGeht = () => gewaehlt().some(faerbbar);
+bd.stilPop = el => {
+  const X = I(), alle = gewaehlt().filter(faerbbar); if (!alle.length) return;
+  const striche = alle.filter(i => i.t === 's'), marker = striche.length > 0 && striche.length === alle.length && striche.every(i => i.m === 'hl'), linien = striche.filter(i => i.m === 'line'), formen = linien.filter(i => !i.an);
+  const setze = (liste, f, zu) => { const ids = new Set(liste.map(i => i.id)); T.snap(); T.page().items = T.page().items.map(i => ids.has(i.id) ? f(i) : i); T.changed && T.changed(); T.render(); T.renderOver(); if (zu) bd.stilPop(el); };
+  const farbe = i => i.t === 's' ? i.c : (i.d || {}).c, faerbe = (c, zu) => setze(alle, i => i.t === 's' ? { ...i, c } : { ...i, d: { ...i.d, c } }, zu);
+  const W = T.STIFTWAHL, fk = marker ? 'marker' : 'stift', haupt = X.leisteFarben(fk), mehr = (marker ? W.MARKER_MEHR : W.MEHR).filter(c => !haupt.includes(c));
+  const sw = (c, g) => h('button', { class: 'sw' + (alle.every(i => farbe(i) === c) ? ' on' : ''), style: { background: c, width: g + 'px', height: g + 'px' }, title: 'Farbe ' + c, onclick: () => faerbe(c, true) });
+  const reihe = (...k) => h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', maxWidth: '380px' } }, ...k), titel = t => h('h4', { style: { marginTop: '12px' } }, t);
+  const gr = i => X.GROESSEN[i.m === 'hl' ? 'marker' : 'stift'], erste = alle.map(farbe).find(c => /^#[0-9a-f]{6}$/i.test(c || '')) || '#1a1a1a';
+  X.openPop(el, h('h4', {}, linien.length === alle.length ? 'Linienfarbe' : 'Farbe'), reihe(...haupt.map(c => sw(c, 48))), h('div', { style: { height: '8px' } }), reihe(...mehr.map(c => sw(c, 36))),
+    h('input', { type: 'color', value: erste, title: 'Eigene Farbe', style: { width: '100%', height: '44px', marginTop: '10px' }, onchange: e => faerbe(e.target.value, true) }),
+    ...(striche.length ? [titel('Stärke'), reihe(...X.GROESSEN.stift.map((_, n) => h('button', { class: 'big' + (striche.every(i => i.w === gr(i)[n]) ? ' on' : ''), title: 'Stärke ' + X.STAERKE_NAME[n], onclick: () => setze(striche, i => ({ ...i, w: gr(i)[n] }), true) }, X.STAERKE_NAME[n])))] : []),
+    ...(linien.length ? [titel('Linienart'), reihe(...[['voll', '━━ durchgezogen'], ['strich', '╍╍ gestrichelt'], ['punktstrich', '─·─ Strichpunkt'], ['punkt', '┈┈ gepunktet']].map(([v, l]) => h('button', { class: 'big' + (linien.every(i => (i.ls || 'voll') === v) ? ' on' : ''), onclick: () => setze(linien, i => { const n = { ...i }; if (v === 'voll') delete n.ls; else n.ls = v; return n; }, true) }, l)))] : []),
+    ...(formen.length === alle.length && formen.some(i => i.closed || i.kw || i.fz === 'winkel') ? [h('div', { class: 'stil-form' }, ...T.formFarbZeilen(() => bd.stilPop(el)))] : []));
+};
 /* ---------- Messen, Klasse, Zeigen: Leiste über dem Dock bzw. Feld neben der Randleiste ---------- */
 bd.schnellLage = (el, knopf) => {
   el.classList.toggle('waagerecht', !rand()); $('kontext').classList.remove('auf'); kSig = '';
@@ -259,32 +287,40 @@ bd.schnellFavs = (art, f) => art !== 'classroom' ? f : f.length ? f.filter(i => 
 bd.dockSchwebt = () => true;
 
 /* ---------- Einfügen: Gruppen, Teile, Favoriten, Zuletzt, Suche ---------- */
-const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt', 'uhr', []], ['mein', 'Meine Sachen', 'ordner', ['Vorlagen', 'Arbeitsblaetter']], ['medien', 'Bild, PDF, Text', 'bild', ['Medien', 'Emojis']],
+const GRUPPEN = [['fav', 'Favoriten', 'stern', []], ['zuletzt', 'Zuletzt benutzt', 'uhr', []], ['mein', 'Meine Sachen', 'ordner', ['Vorlagen', 'Arbeitsblaetter']], ['medien', 'Bild, PDF, Text', 'bild', ['Medien', 'Emojis']], ['qr', 'QR-Code', 'qr', ['+qr']],
   ['mathe', 'Mathe', 'rechnen', ['Mathe', '+erkl', '+mathe', 'Körper', 'Formeln', 'Geld']], ['sprache', 'Sprachen', 'sprache', ['Sprachen', '+englisch']], ['nawi', 'NaWi und Technik', 'kolben', ['NaWi', '+nawi', 'Skelette', 'Technik']],
-  ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
-  ['musik', 'Musik', 'note', ['Musik']], ['kunst', 'Kunst', 'palette', ['Kunst']], ['sport', 'Sport', 'ball', ['Sport']], /* Fächer wieder einzeln, jedes mit ☆ */ ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
+  ['geschichte', 'Geschichte', 'tempel', ['Geschichte']], ['politik', 'Politik', 'waage', ['Politik']], ['welt', 'Erdkunde', 'welt', ['Gesellschaft']], ['karten', 'Karten', 'karte', ['Karten']], ['wirtschaft', 'Wirtschaft', 'geld', ['Wirtschaft']], ['religion', 'Religion', 'herz', ['Religion']],
+  ['musik', 'Musik', 'note', ['Musik']], ['kunst', 'Kunst', 'palette', ['Kunst']], ['sport', 'Sport', 'ball', ['Sport']], ['hauswirtschaft', 'Hauswirtschaft', 'topf', ['Hauswirtschaft']], /* Fächer wieder einzeln, jedes mit ☆ */ ['struktur', 'Struktur, Diagramme', 'struktur', ['Struktur', 'Diagramme']],
   ['spiele', 'Spiele', 'spiel', ['+spiele']], ['uebung', 'Übungen', 'haken', ['Uebungen']], ['stunde', 'Stunde und Klasse', 'klasse', ['Stunde', 'Klassenleben', 'Belehrungen', 'Feedback', 'Bewertung', 'Gebete']], ['lernen', 'Lernen und Heft', 'buch', ['Lernen', 'Mitschrift']]];
-const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben', '+spiele': 'Spiele' };
+const PLUS = { '+erkl': 'Erklärungen', '+mathe': 'Aufgaben', '+englisch': 'Aufgaben', '+nawi': 'Aufgaben', '+spiele': 'Spiele', '+qr': 'QR-Code' };
 let gruppe = 'mathe', teil = '', letzteKat = null;
 const ohneEmoji = s => String(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
 const katName = id => PLUS[id] || ohneEmoji((I().EINF_KAT.find(k => k[0] === id) || [id, id])[1]).replace(/^Bilder & Text$/, 'Bild, PDF, Text').replace(/^Mathe$/, 'Vorlagen').replace(/^Naturwissenschaft$/, 'Vorlagen').replace(/^Sprache$/, 'Vorlagen');
 const gruppenListe = () => { const bek = new Set(GRUPPEN.flatMap(g => g[3])), rest = I().EINF_KAT.map(k => k[0]).filter(k => !bek.has(k)); return rest.length ? [...GRUPPEN, ['weiter', 'Weitere', 'mehr', rest]] : GRUPPEN; };
-const katFavName = k => { if (k === '+spiele') return 'Spiele (ganze Kategorie)'; const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
-const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id === '+spiele') return !!T.SPIELE; if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
+const katFavName = k => { if (k === '+spiele') return 'Spiele (ganze Kategorie)'; if (k === '+qr') return 'QR-Code'; const g = gruppenListe().find(x => x[3].find(y => y[0] !== "+") === k); return g ? g[1] + " (ganze Kategorie)" : katName(k); };
+const vorhanden = id => { if (id === '+erkl') return !!(T.RECHENWEGE && T.RECHENWEGE.length); if (id === '+spiele') return !!T.SPIELE; if (id === '+qr') return !!T.qrInhalt; if (id[0] === '+') return Object.values(T.AUFGABEN || {}).some(A => I().KAT_FACH(A.kat || '') === id.slice(1)); const t = I().EINF_TEILE[id]; return id === 'Arbeitsblaetter' ? !!T.arbeitsblaetterPanel : id === 'Belehrungen' || !t || t.some(k => T.BAUSTEINE[k.split(':')[0]]); };
 const svgBild = s => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), alt: '', loading: 'lazy' });
 /* Inhalt einer Kategorie (auch für Favoriten und Schnelllisten) */
 bd.katInhalt = kat => {
   const X = I(), alt = X.einfKat; X.einfKat = kat;
-  try { const l = [].concat(X.einfuegenInhaltKat()).slice(1).filter(Boolean); return kat === 'Sprachen' ? gliedern(l) : l; } finally { X.einfKat = alt; }
+  try { const l = [].concat(X.einfuegenInhaltKat()).slice(1).filter(Boolean); return gliedern(l, kat); } finally { X.einfKat = alt; }
 };
-/* 💬 Sprachen: viele Kacheln, darum mit Zwischenüberschriften (Reihenfolge der Kacheln = EINF_TEILE, danach die Gerüste) */
+/* Viele Kacheln: Fächer mit aufklappbaren Zwischenüberschriften (Reihenfolge der Kacheln = EINF_TEILE, danach die Gerüste). 🧩 Tafelbilder nennen ihre Überschrift selbst (T.KACHEL_GRUPPE). */
+const FACH_GRUPPEN = { Struktur: [['Ordnen und Sammeln', /./]], Wirtschaft: [['Grundlagen und Steuern', /./]], NaWi: [['Chemie', /^(periodensystem|nw_aggregat)/], ['Physik', /^(schaltzeichen|nawi_)/], ['Biologie', /./]], Geschichte: [['Quellen und Altertum', /./]], Politik: [['Demokratie und Mitwirkung', /./]], Gesellschaft: [['Mensch und Raum', /^bevoelkerung/], ['Naturraum und Klima', /./]],
+  Religion: [['Verantwortung und Werte', /dilemma/], ['Religionen', /./]], Technik: [['Informatik', /^it_(eva|binaer|ascii)/], ['Technik', /./]], Mathe: [['Zahlen, Brüche, Geometrie', /./]], Musik: [['Noten und Instrumente', /./]], Kunst: [['Farbe, Perspektive, Bildanalyse', /./]], Sport: [['Felder, Teams, Turniere', /./]], Hauswirtschaft: [] };
+const GERUEST_GRUPPE = { NaWi: 'Forschen und Versuche', Gesellschaft: 'Naturraum und Klima', Mathe: 'Sachaufgaben (Gerüste)' };
 const SP_GRUPPEN = ['Deutsch: Wort, Satz und Text', 'Deutsch: Übersichten', 'Deutsch: Schreibpläne', 'Deutsch: Üben an der Tafel', 'Englisch und weitere Sprachen'];
-function gliedern(l) {
+function gliedern(l, kat) {
+  if (kat !== 'Sprachen' && !FACH_GRUPPEN[kat]) return l;
   const i = l.findIndex(e => e.classList && e.classList.contains('tiles')); if (i < 0) return l;
-  const keys = [...I().EINF_TEILE.Sprachen.filter(k => T.BAUSTEINE[k.split(':')[0]]).map(k => k.startsWith('de_uebersicht') ? 1 : /^en_|^vokabeln/.test(k) ? 4 : 0),
-    ...((T.GERUEST_VORLAGEN || {}).Sprachen || []).map(v => typeof v[2] === 'function' ? 3 : /Writing/.test(v[1]) ? 4 : 2)];
+  const spr = kat === 'Sprachen', KG = T.KACHEL_GRUPPE || {}, G = FACH_GRUPPEN[kat] || [], gv = (T.GERUEST_VORLAGEN || {})[kat] || [];
+  const keys = [...(I().EINF_TEILE[kat] || []).filter(k => T.BAUSTEINE[k.split(':')[0]]).map(k => KG[k] || (spr ? SP_GRUPPEN[k.startsWith('de_uebersicht') ? 1 : /^en_|^vokabeln/.test(k) ? 4 : 0] : (G.find(g => g[1].test(k)) || ['Weitere'])[0])),
+    ...gv.map(v => spr ? SP_GRUPPEN[typeof v[2] === 'function' ? 3 : /Writing/.test(v[1]) ? 4 : 2] : GERUEST_GRUPPE[kat] || 'Weitere')];
   const k = [...l[i].children]; if (k.length !== keys.length) return l; /* unerwartet: lieber ungegliedert */
-  const teile = SP_GRUPPEN.flatMap((n, g) => { const x = k.filter((_, j) => keys[j] === g); return x.length ? [h('h4', { class: 'ein-unter' }, n), h('div', { class: 'tiles' }, ...x)] : []; });
+  const namen = [...new Set(spr ? [...SP_GRUPPEN.slice(0, 4), ...keys] : kat === 'NaWi' ? ['Forschen und Versuche', 'Biologie', 'Chemie', 'Physik', ...keys] : keys)].filter(n => keys.includes(n));
+  const auf = T.opts.einAuf || {}; /* gemerkt: aufgeklappte Überschriften */
+  const teile = namen.map((n, g) => { const x = k.filter((_, j) => keys[j] === n), id = kat + '/' + n, el = h('details', { class: 'ein-fach' }, h('summary', {}, h('span', {}, n), h('small', {}, String(x.length))), h('div', { class: 'tiles' }, ...x));
+    el.open = id in auf ? auf[id] : k.length <= 20; el.addEventListener('toggle', () => { T.opts.einAuf = { ...(T.opts.einAuf || {}), [id]: el.open }; T.saveOpts(); }); return el; });
   return [...l.slice(0, i), ...teile, ...l.slice(i + 1)];
 }
 const rwKachel = (id, name, bild, run) => { const el = h('button', { class: 'tile', onclick: run }, bild, name); T.favStern('einfuegen:rw:' + id, el); return el; };
@@ -303,7 +339,7 @@ function aufgaben(fach) {
       return h('div', { class: 'auf-kachel' }, h('button', { onclick: () => aufgabeOeffnen(k, fach) }, h('b', {}, A.name), h('small', {}, 'Jahrgang ' + (A.jg[0] === A.jg[1] ? A.jg[0] : A.jg[0] + ' bis ' + A.jg[1]))), h('button', { class: 'auf-stern' + (an ? ' an' : ''), 'aria-label': 'Favorit', title: 'Favorit', onclick: e => { X.favUmschalten('aufgaben', id); const n = X.leistenFavs('aufgaben').includes(id); e.currentTarget.classList.toggle('an', n); } }, sym('stern'))); }))); }
   return aus;
 }
-const teilInhalt = id => id === '+erkl' ? erklaerungen() : id === '+spiele' ? T.SP.kacheln() : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
+const teilInhalt = id => id === '+erkl' ? erklaerungen() : id === '+spiele' ? T.SP.kacheln() : id === '+qr' ? [h('p', { class: 'hint' }, 'Link oder Text eingeben, dann „Auf die Tafel“. Das geht auch ohne Internet.'), T.qrInhalt().box] : id[0] === '+' ? aufgaben(id.slice(1)) : bd.katInhalt(id);
 /* Kachel zu einer Favoriten-/Zuletzt-Kennung */
 const katCache = new Map();
 bd.leereCache = () => katCache.clear();
@@ -316,7 +352,7 @@ function finde(id) {
   const so = (T.FAV_SONDER || []).find(s => id.startsWith(s.prefix));
   if (so) { const r = id.slice(so.prefix.length), n = so.name(r); if (!n) return null; const rw = so.prefix === 'einfuegen:rw:' && (T.RECHENWEGE || []).find(x => x.id === r); return { id, name: n, art: so.prefix === 'einfuegen:rw:' ? 'Erklärung' : so.prefix === 'einfuegen:sp:' ? 'Spiel' : so.prefix === 'einfuegen:ab:' ? 'Arbeitsblatt' : 'Vorlage', bild: rw ? svgBild(rw.svg) : null, sy: so.sym, run: () => so.run(r) }; }
   const kat = id.split(':')[1]; if (!kat || !X.EINF_KAT.some(k => k[0] === kat)) return null;
-  const x = kacheln(kat).find(y => y.id === id); return x ? { ...x, art: katName(kat) === 'Vorlagen' ? 'Vorlage' : katName(kat), run: () => x.el.click() } : null;
+  let x = kacheln(kat).find(y => y.id === id); if (!x && kat === 'Gesellschaft') for (const k2 of ['Geschichte', 'Politik']) x = x || kacheln(k2).find(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':')); /* ältere Favoriten */ return x ? { ...x, art: katName(x.kat || kat) === 'Vorlagen' ? 'Vorlage' : katName(x.kat || kat), run: () => x.el.click() } : null;
 }
 function merke(id) { const l = (Array.isArray(T.opts.einfZuletzt) ? T.opts.einfZuletzt : []).filter(x => x !== id); l.unshift(id); T.opts.einfZuletzt = l.slice(0, 24); T.saveOpts(); }
 function listenKachel(id) { const x = finde(id); if (!x) return '';
@@ -333,7 +369,7 @@ function favOrt(id) { // [Gruppe, Art]
   if (id.startsWith('einfuegen:sp:')) return ['spiele', 'Spiele'];
   if (id.startsWith('einfuegen:ab')) return ['mein', 'Arbeitsblätter'];
   if (id.startsWith('einfuegen:vl')) return ['mein', 'Eigene Vorlagen'];
-  const kat = id.split(':')[1], g = gruppenListe().find(x => x[3].includes(kat)), n = katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
+  let kat = id.split(':')[1]; if (kat === 'Gesellschaft') { const x = kacheln(kat).some(y => y.id === id) ? null : ['Geschichte', 'Politik'].find(k2 => kacheln(k2).some(y => y.id === id.replace(':Gesellschaft:', ':' + k2 + ':'))); if (x) kat = x; } const g = gruppenListe().find(x => x[3].includes(kat)), n = katName(kat); return [g ? g[0] : 'weiter', FAV_ART[n] || n];
 }
 function favoriten() {
   const X = I(), alle = [...X.leistenFavs('einfuegen'), ...X.leistenFavs('aufgaben')], nach = new Map();
@@ -379,6 +415,7 @@ function baueIndex() {
   const F = (name, worte, fn) => dazu('Funktionen', name, worte, { run: fn });
   F('Neue Seite', 'seite hinzufügen', X.neueSeite); F('Hintergrund und Seiten', 'kariert liniert punkte noten schwarz grün inhaltsverzeichnis', X.seitenPop); F('Präsentieren', 'vollbild folien', () => $('bPraes').click()); F('Animation', 'effekt reihenfolge', () => $('bAnim').click());
   F('Video und Aufnahme', 'film stop motion kamera youtube', () => $('bVideo').onclick({ currentTarget: $('bVideo') })); F('Import und Export', 'pdf png word powerpoint drucken datei', () => X.exportPop($('bTeilen'))); F('Speichern', 'sichern datei', () => X.speichern(true)); F('Als Vorlage oder Meine Aufgaben speichern', 'vorlage', () => $('bSave').onclick({ currentTarget: $('bMehr') }));
+  F('QR-Code', 'qr code link teilen', () => zeigeKat('+qr'));
   F('Claasmath öffnen', 'claasmath mathe üben erklären escape room klasse 5 6', () => bd.claasmathOeffnen());
   F('Digitales Labor öffnen', 'labor versuch versuche experiment physik chemie biologie technik simulation', () => bd.laborOeffnen());
   F('Einstellungen', 'stift finger board leiste pin ordner', () => X.settingsDialog()); F('Vollbild', 'ganzer bildschirm', () => $('bFull').click()); F('Dunkel oder hell', 'ansicht thema nacht', () => $('bThema').click()); F('Dock oder Randleiste wechseln', 'bedienung ansicht umschalten', () => bd.setBedienung(rand() ? 'dock' : 'rand')); F('Favoritenleiste', 'stifte', () => T.paletteZeigen && T.paletteZeigen(!T.opts.palette));
@@ -406,7 +443,7 @@ bd.einfuegen = () => {
   let g = gruppenListe().find(x => x[0] === gruppe) || gruppenListe()[3];
   const teile = g[3].filter(vorhanden); if (teil && !teile.includes(teil)) teil = '';
   const links = h('div', { class: 'ein-links' }, h('div', { class: 'kats gruppen' }, ...gruppenListe().filter(x => !x[3].length || x[3].some(vorhanden)).map(x => { const b = h('button', { class: 'kat' + (x[0] === g[0] && !X.einfSuche ? ' on' : ''), onclick: () => { gruppe = x[0]; teil = ''; X.einfSuche = ''; X.zeigeDock('einfuegen'); } }, sym(x[2]), h('span', {}, x[1]));
-    const haupt = x[0] === 'spiele' ? '+spiele' : x[3].find(k => k[0] !== '+' && vorhanden(k)); if (haupt && x[0] !== 'mein') T.favStern('kat:' + haupt, b); /* ☆ ganze Kategorie (wie bisher: Mathe, Sprachen …) in die Favoriten */ return b; })));
+    const haupt = x[0] === 'spiele' ? '+spiele' : x[0] === 'qr' ? '+qr' : x[3].find(k => k[0] !== '+' && vorhanden(k)); if (haupt && x[0] !== 'mein') T.favStern('kat:' + haupt, b); /* ☆ ganze Kategorie (wie bisher: Mathe, Sprachen …) in die Favoriten */ return b; })));
   const ergebnis = h('div', { class: 'einf-treffer', style: { display: 'none' } }), normal = h('div', { class: 'einf-normal' });
   const suchen = q => { const an = !!q.trim(); normal.style.display = an ? 'none' : ''; ergebnis.style.display = an ? '' : 'none'; if (an) treffer(q, ergebnis); };
   const feld = h('input', { type: 'search', class: 'feld einf-suche', placeholder: 'In allen Inhalten und Funktionen suchen', value: X.einfSuche, oninput: e => { X.einfSuche = e.target.value; clearTimeout(sucheT); sucheT = setTimeout(() => suchen(X.einfSuche), 120); }, onkeydown: e => { if (e.key === 'Escape') { e.target.value = X.einfSuche = ''; suchen(''); } } });

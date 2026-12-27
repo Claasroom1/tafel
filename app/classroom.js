@@ -216,7 +216,7 @@ CR.gruppen = () => {
 };
 
 // ---------- QR-Code (eigener Generator, funktioniert offline) ----------
-CR.qr = () => {
+T.qrInhalt = () => { /* auch unter Einfügen › QR-Code (bedienung.js) */
   const inp = h('input', { type: 'text', class: 'feld', placeholder: 'Link oder Text, z. B. https://…', style: { width: '100%' } });
   const bild = h('div', { class: 'cr-qr' }), info = h('div', { class: 'hint', style: { textAlign: 'center', wordBreak: 'break-all' } });
   let svg = null;
@@ -226,7 +226,10 @@ CR.qr = () => {
   };
   inp.addEventListener('input', neu);
   const box = h('div', { style: { width: 'min(520px, 86vw)' } }, inp, bild, info, h('div', { class: 'row', style: { justifyContent: 'center' } },
-    h('button', { class: 'big prim', onclick: () => { if (!svg) return; const n = T.qrMatrix(inp.value.trim()).length + 8, s = n * 10; T.addBild('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), s, s); T.toast('QR-Code steht auf der Tafel.'); } }, '⤴ Auf die Tafel')));
+    h('button', { class: 'big prim', onclick: () => { if (!svg) return; const n = T.qrMatrix(inp.value.trim()).length + 8, s = n * 10; T.addBild('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), s, s); T.toast('QR-Code steht auf der Tafel.'); if (T.int.dockArt === 'einfuegen' && !T.opts.einfOffen) T.int.schliesseDock(); } }, '⤴ Auf die Tafel')));
+  return { box, inp };
+};
+CR.qr = () => { const { box, inp } = T.qrInhalt();
   fenster('🔳 QR-Code', box, Math.max(20, innerWidth / 2 - 280), 80); setTimeout(() => inp.focus(), 50);
 };
 
