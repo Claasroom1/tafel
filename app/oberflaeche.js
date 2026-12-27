@@ -355,7 +355,7 @@ function werkzeugePanel() {
 }
 // Classroom-Werkzeuge je Symbol – damit ein Werkzeug aus den Notizen wieder geöffnet werden kann (z. B. nach dem Neuladen)
 T.crOeffner = em => { const C = T.CR || {}; return ({ '📋': () => klassenliste(), '⏳': phasenWidget, '⏱': timerWidget, '🏁': C.stoppuhren, '🕘': C.uhr, '🤫': C.arbeit, '🚦': C.ampel, '🔊': C.laut,
-  '📊': C.umfrage, '🏆': C.punkte, '🔔': C.quiz, '🎯': zufallWidget, '🎡': C.gluecksrad, '👥': C.gruppen, '🎲': wuerfelWidget, '🔳': C.qr, '🛎': C.buzzer, '📢': C.ruhe, '🪑': T.sitzplan })[em] || null; };
+  '📊': C.umfrage, '⭕': C.kugellager, '🏆': C.punkte, '🔔': C.quiz, '🎯': zufallWidget, '🎡': C.gluecksrad, '👥': C.gruppen, '🎲': wuerfelWidget, '🔳': C.qr, '🛎': C.buzzer, '📢': C.ruhe, '🪑': T.sitzplan })[em] || null; };
 function classroomPanel() {
   /* T._wz: das gerade geöffnete Fenster bekommt „📝 In die Notizen“ */
   const kachel = (em, name, fn, attr) => h('button', { class: 'tile', ...(attr || {}), onclick: () => { T._wz = em; try { fn && fn(); } finally { T._wz = null; } } }, h('div', { class: 'em' }, em), name);
@@ -364,7 +364,7 @@ function classroomPanel() {
   return [h('h3', {}, 'Klasse'), h('div', { class: 'tiles klein' }, kachel('📋', 'Klassenliste', () => klassenliste()), T.sitzplan ? kachel('🪑', 'Sitzplan', T.sitzplan) : ''),
     h('h3', {}, 'Zeit'), h('div', { class: 'tiles klein' }, kachel('⏳', 'Phasentimer', phasenWidget), kachel('⏱', 'Timer / Stoppuhr', timerWidget), kachel('🏁', 'Mehrere Stoppuhren', C.stoppuhren), kachel('🕘', 'Uhr & Datum', C.uhr)),
     h('h3', {}, 'Klasse führen'), h('div', { class: 'tiles klein' }, kachel('🤫', 'Arbeits­symbole', C.arbeit), kachel('🚦', 'Ampel', C.ampel), kachel('🔊', 'Lautstärke', C.laut)),
-    h('h3', {}, 'Mitmachen'), h('div', { class: 'tiles klein' }, kachel('📊', 'Umfrage', C.umfrage), kachel('🏆', 'Punkte­stand', C.punkte), C.quiz ? kachel('🔔', 'Team-Quiz (Buzzer)', C.quiz) : '', C.buzzer ? kachel('🛎', 'Buzzer richtig / falsch', C.buzzer) : ''), /* 📢 Ruhe-Buzzer entfernt (Wunsch der Lehrkraft) */
+    h('h3', {}, 'Mitmachen'), h('div', { class: 'tiles klein' }, kachel('📊', 'Umfrage', C.umfrage), C.kugellager ? kachel('⭕', 'Kugellager', C.kugellager) : '', kachel('🏆', 'Punkte­stand', C.punkte), C.quiz ? kachel('🔔', 'Team-Quiz (Buzzer)', C.quiz) : '', C.buzzer ? kachel('🛎', 'Buzzer richtig / falsch', C.buzzer) : ''), /* 📢 Ruhe-Buzzer entfernt (Wunsch der Lehrkraft) */
     h('h3', {}, 'Zufall & Gruppen'), h('div', { class: 'tiles klein' }, kachel('🎯', 'Namen ziehen', zufallWidget), kachel('🎡', 'Glücksrad', C.gluecksrad), kachel('👥', 'Gruppen bilden', C.gruppen), kachel('🎲', 'Würfel', wuerfelWidget)),
     T.feiernDialog ? h('h3', {}, 'Feiern') : '', T.feiernDialog ? h('div', { class: 'tiles klein' }, kachel('🎉', 'Feiern', () => T.feiernDialog())) : '', /* Konfetti, Geburtstag, Glückwunsch */
     h('p', { class: 'hint' }, 'Die Werkzeuge öffnen sich als kleine Fenster auf der Tafel und lassen sich an der Titelleiste verschieben. 📝 im Fenster legt das Werkzeug in die offene Notiz (sonst in den Reiter „🎒 Classroom“) – dort läuft es weiter.')];

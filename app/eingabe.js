@@ -163,12 +163,12 @@ function choose(P, e, wx, wy) {
     /* 🍕 Bruchstücke zum Legen: ebenso mit Finger, Stift und Maus greifen (am Board meldet sich der Finger oft als Stift) */
     if (pz && pz.k === 'bruchstueck' && !pz.fest && S.tool !== 'auswahl') { const sh = S.sel && selHit(wx, wy); if (sh) return sh(P); /* Griffe (↻ drehen) des gewählten Stücks */ select([pz.id]); return moveSel(P, wx, wy, pz, false); } }
   { /* 🎚 Regler in Vorlagen (Prozentstreifen, Binärzahl …): Griff = Teil mit „zieh: true“ – mit Finger, Stift und Maus anfassen und verschieben */
-    const ro = S.tool !== 'radierer' && S.tool !== 'auswahl' && topObjAt(wx, wy), Bt = ro && T.BAUSTEINE[ro.k];
+    const ro0 = S.tool !== 'radierer' && topObjAt(wx, wy), Bt = ro0 && T.BAUSTEINE[ro0.k], ro = Bt && (S.tool !== 'auswahl' || Bt.ziehAuswahl) ? ro0 : null;
     /* ✏️ Texte direkt ändern (zahlen.js): im Bearbeiten-Modus öffnet auch ein Stift-Tipp auf eine Zeile das Eingabefeld */
     const te = S.tool !== 'radierer' && topObjAt(wx, wy), Bte = te && T.BAUSTEINE[te.k]; /* auch mit dem Auswahl-Werkzeug */
     if (te && te.d && te.d.texteDirekt && Bte && Bte.tippen && T.teilAtAlle) { const tid = T.teilAtAlle(te, wx, wy, id => /^x\d+$/.test(id));
       if (tid) return { kind: 'idle', up(Q) { if (Math.hypot(Q.x - Q.sx, Q.y - Q.sy) < 16) Bte.tippen(T.page().items.find(i => i.id === te.id) || te, tid); } }; }
-    if (Bt && Bt.ziehen) { const g0 = T.genObj(ro.k, ro.d, false), [lx, ly] = T.objLocal(ro, wx, wy), sx = (lx + ro.w / 2) * g0.w / ro.w, sy = (ly + ro.h / 2) * g0.h / ro.h, rand = 14 * g0.w / ro.w * px();
+    if (ro && Bt.ziehen) { const g0 = T.genObj(ro.k, ro.d, false), [lx, ly] = T.objLocal(ro, wx, wy), sx = (lx + ro.w / 2) * g0.w / ro.w, sy = (ly + ro.h / 2) * g0.h / ro.h, rand = 14 * g0.w / ro.w * px();
       const griff = (g0.teile || []).find(t => t.zieh && sx >= t.x - rand && sx <= t.x + t.w + rand && sy >= t.y - rand && sy <= t.y + t.h + rand);
       if (griff) { let bewegt = false; const k = ro.w / g0.w;
         const setze = (Q, ende) => { const cur = T.page().items.find(i => i.id === ro.id); if (!cur) return; const [x, y] = world(Q.x, Q.y), [ax, ay] = T.objLocal(cur, x, y);

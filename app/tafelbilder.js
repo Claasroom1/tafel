@@ -1,6 +1,8 @@
 // Tafel-App 2 – 🧩 Tafelbilder: ein Baustein „tb“ mit 13 Formen (Stern, Spalten, Säulen, Kreislauf, Ablauf, Pyramide, Zeitleiste, Tabelle, Vier Felder, Treppe, Ursachen/Folgen, Kurve, Steckbrief).
 // Inhalt als Text (d.text), je Zeile „Überschrift | Stichpunkt; Stichpunkt“, dazu Zeilen „Mitte: …“, „Unten: …“, „Links: …“, „Rechts: …“, „Kurve: leben|welle“. Fertige Themen: tafelbilder_inhalte.js.
 // Bedienung: Jedes Feld ist ein sichtbarer Kasten mit ✏ (hineinschreiben) und 👁 (Lösung zeigen/verdecken, d.auf). Nur das 👁 reagiert auf Antippen – der Rest des Feldes bleibt frei zum Schreiben.
+// Knöpfe im Kopf: „Weiter“ (nächste Lösung in der Reihenfolge des Themas) und „Alle Lösungen“; unten „Begriffe zuordnen“ (d.zu: Kärtchen in die Felder ziehen, Prüfen).
+// d.druck = Fassung für das A4-Blatt (tafelbild_blatt.js).
 // Schüler-Version (T.SCHUELER): nur ✏, keine Lösungen.
 'use strict';
 (function () {
@@ -14,7 +16,10 @@ const umbruch = (t, max, g, fett) => { const out = ['']; for (const [w, kleb] of
 const tx = (x, y, s, g, c, o = {}) => `<text x="${f(x)}" y="${f(y)}" font-size="${g}" fill="${c}" dominant-baseline="central"${o.m ? ' text-anchor="middle"' : o.e ? ' text-anchor="end"' : ''}${o.b ? ' font-weight="700"' : ''}>${esc(s)}</text>`;
 const ka = (x, y, w, h, fu, st = 'none', sw = 2, r = 10, e = '') => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="${fu}" stroke="${st}" stroke-width="${sw}" ${e}/>`;
 const li = (x1, y1, x2, y2, c, w = 3, e = '') => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${e}/>`;
-const pfeil = (x1, y1, x2, y2, c, w = 4) => { const a = Math.atan2(y2 - y1, x2 - x1), g = 15, p = q => [f(x2 - g * Math.cos(a + q)), f(y2 - g * Math.sin(a + q))]; return li(x1, y1, x2 - 9 * Math.cos(a), y2 - 9 * Math.sin(a), c, w) + `<path d="M${f(x2)} ${f(y2)}L${p(0.45)}L${p(-0.45)}Z" fill="${c}"/>`; };
+const pfeil = (x1, y1, x2, y2, c, w = 4) => { const a = Math.atan2(y2 - y1, x2 - x1), g = 15, p = q => [f(x2 - g * Math.cos(a + q)), f(y2 - g * Math.sin(a + q))]; return li(x1, y1, x2 - 9 * Math.cos(a), y2 - 9 * Math.sin(a), c, w) + `<path data-p="1" d="M${f(x2)} ${f(y2)}L${p(0.45)}L${p(-0.45)}Z" fill="${c}"/>`; };
+const haken = (x, y, c) => `<path d="M${f(x - 10)} ${f(y)}l7 8l13 -16" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`, kreuz = (x, y, c) => `<path d="M${f(x - 8)} ${f(y - 8)}l16 16m0 -16l-16 16" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+/* Text in einen Kasten einpassen: Schrift so groß wie möglich (höchstens G) */
+const passe = (t, w, h, gm = G) => { let g = gm, l; for (;; g -= 1) { l = umbruch(t, w, g); if ((l.length * g * 1.24 <= h && l.every(q => breite(q, g) <= w)) || g <= 11) return [l, g]; } };
 /* gezeichnete Zeichen (auf jedem Gerät gleich) */
 const auge = (x, y, c, zu) => `<g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M${f(x - 12)} ${f(y)}Q${f(x)} ${f(y - 14)} ${f(x + 12)} ${f(y)}Q${f(x)} ${f(y + 14)} ${f(x - 12)} ${f(y)}Z"/><circle cx="${f(x)}" cy="${f(y)}" r="3.6" fill="${c}"/>${zu ? `<path d="M${f(x - 11)} ${f(y + 10)}L${f(x + 11)} ${f(y - 10)}"/>` : ''}</g>`;
 const bleistift = (x, y, c) => `<path d="M${f(x)} ${f(y)}l2.5 -7l12 -12l4.5 4.5l-12 12zM${f(x + 12)} ${f(y - 16.5)}l4.5 4.5" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`;
@@ -29,19 +34,29 @@ function lesen(text) {
 const FORMEN = [['stern', 'Stern (Thema in der Mitte)'], ['spalten', 'Spalten'], ['saeulen', 'Säulen mit Dach'], ['kreis', 'Kreislauf'], ['kette', 'Ablauf mit Pfeilen'], ['pyramide', 'Pyramide'], ['zeit', 'Zeitleiste'], ['tabelle', 'Tabelle'], ['vier', 'Vier Felder'], ['treppe', 'Treppe'], ['folgen', 'Ursachen – Ereignis – Folgen'], ['kurve', 'Kurve mit Phasen'], ['liste', 'Steckbrief']];
 
 function zeichne(d, P) {
-  const M = lesen(d.text), schueler = !!T.SCHUELER, ohne = d.form !== 'folgen' && !M.z.slice(d.form === 'tabelle' ? 1 : 0).some(z => z.i.length || z.c.slice(2).some(Boolean)) /* noch kein Inhalt eingetragen: leere Schreibfelder */, leer = !!d.leer || schueler || ohne, nurBild = !!d.vorschau, hell = P.ink === '#1a1a1a', tinte = P.ink, auf = new Set(d.auf || []);
+  const druck = d.druck || null, zu = d.zu && !d.vorschau && !druck ? d.zu : null, quelle = zu ? zeichne({ ...d, zu: null, alles: true }, P).inhalte : [], inhalte = [], dehn = druck ? druck.dehn || 1 : 1;
+  const M = lesen(d.text), schueler = !!T.SCHUELER, ohne = !zu && d.form !== 'folgen' && !M.z.slice(d.form === 'tabelle' ? 1 : 0).some(z => z.i.length || z.c.slice(2).some(Boolean)) /* noch kein Inhalt eingetragen: leere Schreibfelder */, leer = zu ? false : druck ? !druck.loes : !!d.leer || schueler || ohne, nurBild = !!d.vorschau || !!druck, hell = P.ink === '#1a1a1a', tinte = P.ink, auf = new Set(d.auf || []);
   const teile = [], flaechen = []; let s = '', nr = 0, offene = 0; const feldFarbe = hell ? '#ffffff' : 'rgba(255,255,255,.07)', rand = hell ? '#64748b' : '#a9b4c4', ton = c => hell ? c + '14' : c + '40', AKZ = hell ? '#1565c0' : '#7cc0ff';
   const platz = leer || nurBild ? 0 : 44; /* rechts im Feld: Platz für 👁 */
   const klein = (inh, bb) => Math.min(G, G * bb / Math.max(1, ...inh.flatMap(stuecke).map(([w]) => breite(w, G)))); /* sehr lange Wörter: Schrift etwas kleiner */
-  const hoehe = (inh, b, min = 66) => { if (ohne) min = Math.max(min, d.form === 'tabelle' ? 88 : 104); const n = inh.reduce((a, t) => a + umbruch(t, b - 24 - platz - (inh.length > 1 ? 16 : 0), G).length, 0); return Math.max(min, n * G * 1.28 + 20); };
+  const hoehe = (inh, b, min = 66) => { if (ohne) min = Math.max(min, d.form === 'tabelle' ? 88 : 104); const n = inh.reduce((a, t) => a + umbruch(t, b - 24 - platz - (inh.length > 1 ? 16 : 0), G).length, 0); return Math.max(min, n * G * 1.28 + 20) * dehn; };
+  /* Kärtchen beim Zuordnen: Rand, Griffpunkte links; nach dem Prüfen ✓ oder ✗ (nicht nur Farbe) */
+  let richtig = 0; const neueste = (d.auf || [])[(d.auf || []).length - 1], KF = hell ? '#e8f1fc' : '#22344a';
+  const karteZ = (x, y, w, h, inh, st = 0) => { const c = st === 1 ? (hell ? '#2e7d32' : '#7fd18a') : st === 2 ? (hell ? '#c62828' : '#ff9b8f') : AKZ, [l, g] = passe(inh.join('; '), w - 30 - (st ? 34 : 0), h - 10, 21); let q = ka(x + 2, y + 2, w - 4, h - 4, KF, c, st ? 4 : 2.5, 9); for (const dy of [-8, 0, 8]) q += `<circle cx="${f(x + 11)}" cy="${f(y + h / 2 + dy)}" r="2.2" fill="${c}"/>`;
+    l.forEach((t, i) => { q += tx(x + 21, y + h / 2 + (i - (l.length - 1) / 2) * g * 1.24, t, f(g), tinte); }); return q + (st === 1 ? haken(x + w - 24, y + h / 2, c) : st === 2 ? kreuz(x + w - 24, y + h / 2, c) : ''); };
   /* ein Feld: Kasten zum Hineinschreiben, Lösung über 👁 */
   const feld = (x, y, w, h, inh, mitte) => {
-    const id = nr++; flaechen.push([x, y, w, h]); if (!inh.length && !leer) { return ka(x, y, w, h, feldFarbe, rand, 1.8, 8) + bleistift(x + 9, y + 26, rand); }
+    const id = nr++; flaechen.push([x, y, w, h]); inhalte.push(inh); if (druck && !druck.loes) { let q = ka(x, y, w, h, '#ffffff', rand, 1.8, 8); for (let yy = y + h - 12; yy > y + 24; yy -= 40) q += li(x + 12, yy, x + w - 12, yy, '#c3c9d2', 1.2); return q; }
+    if (zu && inh.length) { /* Zuordnen: leeres Ziel oder hineingezogenes Kärtchen */
+      const c = (zu.lage || {})[id]; if (c == null || !quelle[c]) return ka(x, y, w, h, feldFarbe, rand, 2, 8, 'stroke-dasharray="8 6"');
+      const gut = zu.gepr && String(quelle[c]) === String(inh); if (gut) richtig++; teile.push({ id: 'c' + c, x, y, w, h, zieh: true }); return karteZ(x, y, w, h, quelle[c], zu.gepr ? (gut ? 1 : 2) : 0); }
+    if (!inh.length && !leer) { return ka(x, y, w, h, feldFarbe, rand, 1.8, 8) + bleistift(x + 9, y + 26, rand); }
     const offen = !leer && (d.alles || auf.has(id)); let q = ka(x, y, w, h, feldFarbe, rand, 1.8, 8, offen ? '' : 'stroke-dasharray="8 6"');
     if (offen) { offene++; const pk = inh.length > 1, bb = w - 24 - platz - (pk ? 16 : 0), zl = inh.flatMap(t => umbruch(t, bb, G).map((l, i) => [l, pk && !i])), y0 = y + h / 2 - (zl.length - 1) * G * 0.64, gs = f(klein(inh, bb));
       zl.forEach(([l, p], i) => { const yy = y0 + i * G * 1.28; q += (p ? tx(x + 12, yy, '•', G, tinte) : '') + (mitte && !pk ? tx(x + (w - platz) / 2, yy, l, gs, tinte, { m: 1 }) : tx(x + 12 + (pk ? 16 : 0), yy, l, gs, tinte)); }); }
     else q += bleistift(x + 9, y + 26, rand);
-    if (!leer && !nurBild) { const cx = x + w - 25, cy = y + h / 2; q += offen ? `<g opacity=".6">${auge(cx, cy, rand, 1)}</g>` : `<circle cx="${f(cx)}" cy="${f(cy)}" r="19" fill="${AKZ}"/>` + auge(cx, cy, hell ? '#fff' : '#10151d'); teile.push({ id: 'f' + id, x: x + w - 50, y: cy - 26, w: 50, h: 52 }); }
+    if (offen && !nurBild && !d.alles && id === neueste) q += ka(x, y, w, h, 'none', AKZ, 4, 8); /* zuletzt aufgedeckt */
+    if (!leer && !nurBild && !zu) { const cx = x + w - 25, cy = y + h / 2; q += offen ? `<g opacity=".6">${auge(cx, cy, rand, 1)}</g>` : `<circle cx="${f(cx)}" cy="${f(cy)}" r="19" fill="${AKZ}"/>` + auge(cx, cy, hell ? '#fff' : '#10151d'); teile.push({ id: 'f' + id, x: x + w - 50, y: cy - 26, w: 50, h: 52 }); }
     return q;
   };
   const kopfz = (t, w, g = 22) => umbruch(t, w - 20, g, 1), kopfH = (t, w, g) => kopfz(t, w, g).length * 26 + 14;
@@ -98,21 +113,50 @@ function zeichne(d, P) {
     const b1 = Math.min(330, Math.max(170, ...M.z.map(z => breite(z.k, 22, 1) + 34))), b = W - 2 * R - b1 - 8; M.z.forEach((z, i) => { const h = Math.max(kopfH(z.k, b1), hoehe(z.i, b, 60)); s += kopf(R, y, b1, h, z.k, col(i)) + feld(R + b1 + 8, y, b, h, z.i); y += h + 8; }); H = y - 8;
   }
   if (M.unten && d.form !== 'saeulen') { const l = umbruch(M.unten, W - 2 * R - 30, 22); H += 14; s += ka(R, H, W - 2 * R, l.length * 29 + 18, hell ? '#fff7dc' : 'rgba(243,191,69,.16)', '#d9a520', 2) + l.map((q, i) => tx(R + 15, H + 23 + i * 29, q, 22, tinte)).join(''); H += l.length * 29 + 18; }
+  /* 🧩 Vorrat: gemischte Kärtchen; die Plätze bleiben fest, damit nichts springt */
+  let oben = '';
+  if (zu || (druck && druck.speicher)) { const mix = (zu ? zu.mix || [] : druck.speicher).filter(c => zu ? quelle[c] && quelle[c].length : inhalte[c] && inhalte[c].length), liegt = new Set(Object.values(zu && zu.lage || {})), soll = mix.length, da = liegt.size; H += 16; const y0 = H; let x = R + 14, yy = H + 46, zh = 0, inner = '';
+    for (const c of mix) { const q = zu ? quelle[c] : inhalte[c], t = q.join('; '), w0 = breite(t, 21) + 46, w = Math.min(400, Math.max(90, w0)), h = w0 > 400 ? Math.max(48, passe(t, 370, 999, 21)[0].length * 26 + 14) : 48; if (x + w > W - R - 10) { x = R + 14; yy += zh + 10; zh = 0; }
+      if (druck) inner += ka(x, yy, w, h, '#ffffff', '#64748b', 1.8, 8) + (l => l[0].map((z, i) => tx(x + 14, yy + h / 2 + (i - (l[0].length - 1) / 2) * 26, z, l[1], '#111')).join(''))(passe(t, w - 26, h - 8, 21));
+      else if (liegt.has(c) || (zu.zug && zu.zug.c === c)) inner += ka(x + 2, yy + 2, w - 4, h - 4, 'none', rand, 1.2, 9, 'stroke-dasharray="3 7" opacity=".6"'); else { inner += karteZ(x, yy, w, h, q); teile.push({ id: 'c' + c, x, y: yy, w, h, zieh: true }); }
+      if (zu && zu.zug && zu.zug.c === c) { oben += `<g opacity=".94">${karteZ(zu.zug.x - w / 2, zu.zug.y - h / 2, w, h, q)}</g>`; teile.push({ id: 'c' + c, x: zu.zug.x - w / 2, y: zu.zug.y - h / 2, w, h, zieh: true }); }
+      x += w + 10; zh = Math.max(zh, h); }
+    H = yy + zh + 14; s += ka(R, y0, W - 2 * R, H - y0, druck ? '#ffffff' : hell ? '#f1f5f9' : 'rgba(255,255,255,.05)', rand, 1.5, 12) + tx(R + 14, y0 + 24, druck ? 'Wortspeicher' : zu.gepr ? `${richtig} von ${soll} richtig` + (richtig === soll ? ' – geschafft!' : '') : da >= soll ? 'Alle Kärtchen liegen. Jetzt prüfen.' : 'Kärtchen in die Felder ziehen', 20, tinte, { b: 1 }) + inner; }
   /* Kopf: Titel, Knopf „Alle Lösungen“; unten die Legende */
-  const alleAuf = !leer && nr > 0 && offene >= nr, tb = leer || nurBild ? W - 60 : W - 320, g = Math.min(32, 32 * tb / Math.max(1, breite(d.titel, 32, 1))); let kopfS = tx(30, 44, d.titel, f(g), tinte, { b: 1 });
-  if (!leer && !nurBild) { const t = alleAuf ? 'Alle verdecken' : 'Alle Lösungen', w = 226; kopfS += ka(W - R - w, 20, w, 48, alleAuf ? 'none' : AKZ, AKZ, 2.5, 24) + auge(W - R - w + 30, 44, alleAuf ? AKZ : hell ? '#fff' : '#10151d', alleAuf) + tx(W - R - w + 54, 45, t, 21, alleAuf ? AKZ : hell ? '#fff' : '#10151d', { b: 1 }); teile.push({ id: 'alle', x: W - R - w, y: 16, w, h: 56 }); }
-  if (!nurBild) { const yy = H + 26; s += bleistift(R + 4, yy + 8, tinte) + tx(R + 34, yy, 'ins Feld schreiben', 18, tinte) + (leer ? '' : auge(R + 220, yy, tinte) + tx(R + 240, yy, 'antippen: Lösung zeigen oder verdecken', 18, tinte)); H += 46; } else H += 20;
-  H = Math.ceil(H); return { w: W, h: H, teile, svg: T._svg.doc(W, H, ka(1, 1, W - 2, H - 2, P.papier, '#3a6d99', 2, 18) + kopfS + s), nr, offene, flaechen };
+  const alleAuf = !leer && nr > 0 && offene >= nr, tb = leer || nurBild ? W - 60 : zu ? W - 440 : W - 474, g = Math.min(32, 32 * tb / Math.max(1, breite(d.titel, 32, 1))); let kopfS = tx(30, 44, d.titel, f(g), tinte, { b: 1 });
+  const knopf = (id, x, y0, w, h, t, voll, zeichen) => { const c = voll ? (hell ? '#fff' : '#10151d') : AKZ; teile.push({ id, x, y: y0 - 4, w, h: h + 8 }); return ka(x, y0, w, h, voll ? AKZ : 'none', AKZ, 2.5, h / 2) + (zeichen ? zeichen(x + 28, y0 + h / 2, c) : '') + tx(x + (zeichen ? 50 : 20), y0 + h / 2 + 1, t, 21, c, { b: 1 }); };
+  if (zu) kopfS += knopf('zuende', W - R - 370, 20, 180, 48, 'Beenden', 0, (x, y, c) => pfeil(x + 12, y, x - 12, y, c, 4)) + (schueler ? '' : knopf('pruef', W - R - 178, 20, 178, 48, 'Prüfen', 1, haken));
+  else if (!leer && !nurBild) { if (!alleAuf) kopfS += knopf('weiter', W - R - 392, 20, 154, 48, 'Weiter', 0, (x, y, c) => pfeil(x - 12, y, x + 12, y, c, 4)); const t = alleAuf ? 'Alle verdecken' : 'Alle Lösungen', w = 226; kopfS += ka(W - R - w, 20, w, 48, alleAuf ? 'none' : AKZ, AKZ, 2.5, 24) + auge(W - R - w + 30, 44, alleAuf ? AKZ : hell ? '#fff' : '#10151d', alleAuf) + tx(W - R - w + 54, 45, t, 21, alleAuf ? AKZ : hell ? '#fff' : '#10151d', { b: 1 }); teile.push({ id: 'alle', x: W - R - w, y: 16, w, h: 56 }); }
+  if (zu) H += 20; else if (!nurBild) { const yy = H + 26; s += bleistift(R + 4, yy + 8, tinte) + tx(R + 34, yy, 'ins Feld schreiben', 18, tinte) + (leer ? '' : auge(R + 220, yy, tinte) + tx(R + 240, yy, 'antippen: Lösung zeigen oder verdecken', 18, tinte)); H += 46; if (!leer && inhalte.filter(q => q.length).length > 2) { kopfS += knopf('zu', W - R - 262, yy - 20, 262, 40, 'Begriffe zuordnen', 0, (x, y, c) => ka(x - 14, y - 9, 13, 18, 'none', c, 2.2, 3) + ka(x + 3, y - 9, 13, 18, 'none', c, 2.2, 3, 'stroke-dasharray="3 3"')); H += 12; } } else H += 20;
+  H = Math.ceil(H); let bildS = kopfS + s + oben; if (druck) bildS = sw(bildS);
+  return { w: W, h: H, teile, svg: T._svg.doc(W, H, druck ? bildS : ka(1, 1, W - 2, H - 2, P.papier, '#3a6d99', 2, 18) + bildS), innen: bildS, nr, offene, flaechen, inhalte, richtig };
 }
+/* Schwarz-Weiß-Fassung für den Druck: helle Köpfe mit dunkler Schrift, dunkle Linien und Pfeile. */
+function sw(s) { const F0 = FARBEN.join('|'); return s
+  .replace(/(<path data-p="1"[^>]*fill=")[^"]*"/g, '$1#333"').replace(/(<circle [^>]*fill=")#[0-9a-f]{6}"/g, '$1#333"').replace(new RegExp(`fill="(${F0})14"`, 'g'), 'fill="#ffffff"').replace(new RegExp(`stroke="(${F0})"`, 'g'), 'stroke="#444"').replace(new RegExp(`(<(?:rect|path)[^>]*)fill="(${F0}|#1f2937)"( stroke="none")?`, 'g'), '$1fill="#e6e6e6"').replace(/(<text[^>]*)fill="#fff"/g, '$1fill="#111"').replace(/fill="#fff7dc"/g, 'fill="#ffffff"').replace(/stroke="#(1565c0|d9a520)"/g, 'stroke="#444"'); }
+/* „Weiter“ folgt der Reihenfolge im Text: Beim Stern liegen die Felder abwechselnd links und rechts. */
+const reihe = (d, n) => { const l = Array.from({ length: n }, (_, i) => i); if (d.form !== 'stern') return l; const li0 = Math.ceil(n / 2); return l.map(i => i % 2 ? li0 + (i - 1) / 2 : i / 2); };
+const naechste = dd => { const g = zeichne({ ...dd, vorschau: false }, T.palette(false)), a = new Set(dd.auf || []); if (!dd.alles) for (const i of reihe(dd, g.nr)) if (!a.has(i) && g.inhalte[i].length) { a.add(i); break; } return { d: { ...dd, auf: [...a] } }; };
+const mische = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mitInhalt = d => zeichne({ ...d, zu: null, alles: true, leer: false, druck: null }, T.palette(false)).inhalte.map((q, i) => q.length ? i : -1).filter(i => i >= 0);
+const zuNeu = dd => ({ d: { ...dd, leer: false, alles: false, auf: [], zu: { mix: mische(mitInhalt(dd)), lage: {}, gepr: false } } });
 const hatInhalt = d => d.form === "folgen" ? !/^Ursache 1/.test(d.text) : lesen(d.text).z.slice(d.form === "tabelle" ? 1 : 0).some(z => z.i.length || z.c.slice(2).some(Boolean)); /* stehen Lösungen im Text? */
 const felderZahl = d => zeichne({ ...d, vorschau: false }, T.palette(false)).nr;
 B.tb = { name: 'Tafelbild', gruppe: 'Tafelbild', tippenAuswahl: true, def: { form: 'stern', titel: 'Thema', text: 'Mitte: Thema\nTeil 1 |\nTeil 2 |\nTeil 3 |\nTeil 4 |', auf: [], alles: false, leer: false },
   get felder() { return T.SCHUELER && !this.voll ? [{ k: 'titel', l: 'Überschrift', typ: 'text' }] : [{ k: 'titel', l: 'Überschrift', typ: 'text' }, { k: 'form', l: 'Form', typ: 'auswahl', opts: FORMEN }, { k: 'leer', l: 'Leer (ohne Lösungen)', typ: 'check' }, { k: 'text', l: 'Inhalt – je Zeile: Überschrift | Lösung; zweiter Punkt. Eigene Zeilen: „Mitte: …“ und „Unten: …“. Tabelle: Spalten mit | trennen, erste Zeile = Kopf.', typ: 'textarea' }]; }, /* erst beim Öffnen entscheiden: schueler.js lädt später */
-  gen: zeichne,
-  tippen: (o, id) => T.bausteinAendern(o, { f: dd => { const n = felderZahl(dd), a = dd.alles ? new Set(Array.from({ length: n }, (_, i) => i)) : new Set(dd.auf || []); if (id === 'alle') { const voll = dd.alles || a.size >= n; return { d: { ...dd, alles: !voll, auf: [] } }; } const i = +String(id).slice(1); a.has(i) ? a.delete(i) : a.add(i); return { d: { ...dd, alles: false, auf: [...a] } }; } }),
-  schnell: d => T.SCHUELER ? (hatInhalt(d) ? [] : [{ l: "✏️ Überschriften und Form ändern", aus: o => { B.tb.voll = true; try { T.editObj(o); } finally { B.tb.voll = false; } } }]) : [...(d.leer ? [] : [...(d.alles ? [] : [{ l: '➡ Nächste Lösung', f: dd => { const n = felderZahl(dd), a = new Set(dd.auf || []); if (!dd.alles) for (let i = 0; i < n; i++) if (!a.has(i)) { a.add(i); break; } return { d: { ...dd, auf: [...a] } }; } }]), { l: d.alles ? '🙈 Alle verdecken' : '👁 Alle Lösungen', f: dd => ({ d: { ...dd, alles: !dd.alles, auf: [] } }) }]),
+  gen: zeichne, ziehAuswahl: true,
+  /* Kärtchen ziehen (eingabe.js, Teile mit zieh:true): landet im Feld unter dem Zeiger, sonst zurück in den Vorrat; ein schon belegtes Feld tauscht */
+  ziehen: (d, id, sx, sy, ende) => { if (!d.zu) return null; const c = +id.slice(1), alt = d.zu.lage || {}, lage = { ...alt }, von = Object.keys(lage).find(k => lage[k] === c); if (!ende) { if (von != null) delete lage[von]; return { ...d, zu: { ...d.zu, lage, gepr: false, von: d.zu.zug ? d.zu.von : von == null ? null : von, zug: { c, x: Math.round(sx), y: Math.round(sy) } } }; }
+    if (!d.zu.zug) return null; const g = zeichne(d, T.palette(false)), ziel = g.flaechen.findIndex(([x, y, w, h], i) => g.inhalte[i].length && sx >= x && sx <= x + w && sy >= y && sy <= y + h), z = { ...d.zu }; delete z.zug; delete z.von;
+    if (ziel >= 0) { const b = lage[ziel]; lage[ziel] = c; if (b != null && d.zu.von != null) lage[d.zu.von] = b; } return { ...d, zu: { ...z, lage } }; },
+  tippen: (o, id) => /^c\d/.test(id) ? undefined : T.bausteinAendern(o, { f: dd => { if (id === 'weiter') return naechste(dd); if (id === 'zu') return zuNeu(dd); if (id === 'zuende') return { d: { ...dd, zu: null } }; if (id === 'pruef') return { d: { ...dd, zu: { ...dd.zu, gepr: !dd.zu.gepr } } }; const n = felderZahl(dd), a = dd.alles ? new Set(Array.from({ length: n }, (_, i) => i)) : new Set(dd.auf || []); if (id === 'alle') { const voll = dd.alles || a.size >= n; return { d: { ...dd, alles: !voll, auf: [] } }; } const i = +String(id).slice(1); a.has(i) ? a.delete(i) : a.add(i); return { d: { ...dd, alles: false, auf: [...a] } }; } }),
+  schnell: d => T.SCHUELER ? (hatInhalt(d) ? [] : [{ l: "✏️ Überschriften und Form ändern", aus: o => { B.tb.voll = true; try { T.editObj(o); } finally { B.tb.voll = false; } } }]).concat(BLATT()) : d.zu ? [{ l: '🎲 Neu mischen', f: zuNeu }, { l: '👁 Lösung zeigen', f: dd => ({ d: { ...dd, zu: { ...dd.zu, zug: undefined, lage: Object.fromEntries(mitInhalt(dd).map(i => [i, i])), gepr: true } } }) }, { l: '✕ Zuordnen beenden', f: dd => ({ d: { ...dd, zu: null } }) }] : [...(d.leer ? [] : [...(d.alles ? [] : [{ l: '➡ Weiter (nächste Lösung)', f: naechste }]), { l: d.alles ? '🙈 Alle verdecken' : '👁 Alle Lösungen', f: dd => ({ d: { ...dd, alles: !dd.alles, auf: [] } }) }]),
+    ...(hatInhalt(d) ? [{ l: '🧩 Begriffe zuordnen', f: zuNeu }] : []), ...BLATT(),
     { l: '✏️ Inhalt bearbeiten', aus: o => T.editObj(o) }, { l: d.leer ? '👁 Mit Lösungen' : '📄 Leer (ohne Lösungen)', f: dd => ({ d: { ...dd, leer: !dd.leer, alles: false, auf: [] } }) }] };
+function BLATT() { return T.tbBlatt ? [{ l: '🖨 Arbeitsblatt A4', aus: o => T.tbBlatt(o) }] : []; }
 /* Welche Felder zeigen ihre Lösung? Für die eigene Handschrift: Sie weicht der Lösung und kommt beim Verdecken wieder (seitentinte.js). */
-const offen = d => { const g = zeichne({ ...B.tb.def, ...d }, T.palette(false)), a = new Set(d.auf || []); return g.flaechen.map(([x, y, w, h], i) => ({ r: [x / g.w, y / g.h, w / g.w, h / g.h], auf: !d.leer && (!!d.alles || a.has(i)) })); };
-T.tafelbild = { zeichne, lesen, FORMEN, offen };
+const offen = d => { const g = zeichne({ ...B.tb.def, ...d }, T.palette(false)), a = new Set(d.auf || []); return g.flaechen.map(([x, y, w, h], i) => ({ r: [x / g.w, y / g.h, w / g.w, h / g.h], auf: !d.leer && !d.zu && (!!d.alles || a.has(i)), art: d.zu && g.inhalte[i].length ? 'z' : !d.leer && (d.alles || a.has(i)) ? 'l' : 's' })); };
+T.bau = { f, esc, breite, umbruch, tx, ka, li, pfeil, haken, kreuz, passe, auge, bleistift, FARBEN }; /* Zeichenhelfer für weitere Vorlagen (feldbau.js) */
+T.tafelbild = { zeichne, lesen, FORMEN, offen, mische, mitInhalt, hatInhalt };
+
 })();

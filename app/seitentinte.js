@@ -12,7 +12,8 @@
   const KNOPF = {
     ln_karten: /^dreh\d+$/, achsvorlage: /^loes$/, ln_kompetenz: /_/, ln_tagebuch: /_/, ln_lernzeit: /^ok\d+$/,
     ms_mindmap: /^u\d+$/, ms_lernplan: /^k\d+$/, al_auftrag: /^so_/, al_stationen: /^ok\d+$/, al_tagesplan: /^(ok|sy)\d+$/,
-    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/, ma_einheiten: /^(e\d+|uv|un|gr)$/, ma_teilbar: /^p\d+$/, kl_projekt: /^z\d+$/, tb: /./, wi_steuer: /./
+    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/, ma_einheiten: /^(e\d+|uv|un|gr)$/, ma_teilbar: /^p\d+$/, kl_projekt: /^z\d+$/, tb: /./, wi_steuer: /./, sachaufgabe: /./, stadtplan: /./, gehalt: /./, rechnungsblatt: /./, ueberweisung: /./, vertrag: /./
+
   };
   /* aufgerufen aus eingabe.js, wenn der Stift schreiben würde. schreib() startet den normalen Strich. */
   T.stiftKnopf = (P, o, wx, wy, schreib) => {
@@ -56,7 +57,8 @@
     if (o && o.k === 'tb' && !akt.aus && T.tafelbild) { /* 🧩 Tafelbild: eigene Schrift im Feld macht der Lösung Platz und kommt beim Verdecken wieder */
       const vorher = T.tafelbild.offen(o.d); alt(o, akt); const n = T.page().items.find(i => i.id === o.id); if (!n || n === o || n.d.text !== o.d.text || n.d.form !== o.d.form) return;
       const nachher = T.tafelbild.offen(n.d); if (nachher.length !== vorher.length) return;
-      T.seitenTinte(o, n, vorher.map((v, i) => ({ r: v.r, alt: (v.auf ? 'l' : 's') + i, neu: (nachher[i].auf ? 'l' : 's') + i })).filter(z => z.alt !== z.neu)); T.render(); T.renderOver && T.renderOver(); return; }
+      T.seitenTinte(o, n, vorher.map((v, i) => ({ r: v.r, alt: v.art + i, neu: nachher[i].art + i }
+)).filter(z => z.alt !== z.neu)); T.render(); T.renderOver && T.renderOver(); return; }
     if (!o || o.k !== 'ln_karten' || akt.aus) return alt(o, akt);
     const dA = { ...B.ln_karten.def, ...o.d }; alt(o, akt);
     const n = T.page().items.find(i => i.id === o.id); if (!n || n === o) return;
