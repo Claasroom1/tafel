@@ -149,51 +149,76 @@ const BILD = {
       ['Objekttisch', 350, 429, 'l', 430, 'Auflage für den Objektträger mit dem Präparat'],
       ['Blende', 412, 452, 'l', 520, 'regelt, wie viel Licht durch das Präparat fällt (Helligkeit, Kontrast)'],
       ['Lichtquelle', 436, 556, 'l', 620, 'beleuchtet das Präparat von unten']] },
-  herz: { titel: 'Herz', W: 1000, H: 812, unter: 'Herz von vorn, aufgeschnitten (Schema) · blau: sauerstoffarmes Blut · rot: sauerstoffreiches Blut',
-    zeichne: () => {
-      const BL = '#5b9cf0', BLc = '#a9cbfa', BLs = '#1e3a8a', RT = '#e5484d', RTc = '#f8b4b4', RTs = '#7f1d1d', MU = '#e8958d', MUs = '#9f1239';
-      const rohr = (d, fill, st) => `<path d="${d}" fill="${fill}" stroke="${st}" stroke-width="2.5" stroke-linejoin="round"/>`;
-      // Gefäße hinter dem Herzen: Lungenarterie (Stamm + Äste), Aortenbogen mit Kopf-/Armarterien, obere Hohlvene, Lungenvenen
-      let s = rohr('M 262 130 Q 254 147 262 164 L 446 164 L 446 262 L 486 262 L 486 166 L 740 166 Q 748 151 740 136 L 486 136 Q 476 128 446 128 Z', BL, BLs);
-      s += [[572, 70], [612, 58], [652, 66]].map(([x, y]) => rohr(`M ${x - 9} ${y + 22} L ${x - 9} ${y - 22} Q ${x} ${y - 30} ${x + 9} ${y - 22} L ${x + 9} ${y + 22} Z`, RT, RTs)).join('');
-      s += rohr('M 520 262 L 520 112 C 520 44 730 44 730 112 L 730 176 Q 710 186 690 176 L 690 118 C 686 84 566 84 560 118 L 560 262 Z', RT, RTs);
-      s += rohr('M 350 262 L 350 34 Q 371 24 392 34 L 392 262 Z', BL, BLs);
-      s += rohr('M 640 262 L 762 262 Q 770 275 762 288 L 640 288 Z', RT, RTs);
-      // Herzmuskel (Spitze zeigt nach links unten im Körper = rechts unten im Bild)
-      s += `<path d="M 326 232 C 300 300 298 420 350 500 C 408 590 498 652 566 702 C 652 622 714 512 710 400 C 708 320 698 268 676 232 C 600 214 400 214 326 232 Z" fill="${MU}" stroke="${MUs}" stroke-width="3"/>`;
-      s += `<path d="M 360 520 C 420 600 500 650 560 690" fill="none" stroke="#f3b3ab" stroke-width="5" stroke-linecap="round"/>`; /* Glanzlicht */
-      // Hohlräume: Vorhöfe, Kammern, Durchgänge zu den Gefäßen
-      s += rohr('M 344 254 C 338 300 340 340 352 362 L 434 362 L 434 254 Q 390 240 344 254 Z', BLc, BLs);
-      s += rohr('M 332 394 L 494 394 L 496 604 C 440 572 376 506 350 452 C 336 428 332 410 332 394 Z', BLc, BLs);
-      s += rohr('M 566 254 L 566 352 L 664 352 C 674 320 674 280 666 254 Q 616 240 566 254 Z', RTc, RTs);
-      s += rohr('M 520 384 L 664 384 C 674 472 646 562 572 640 L 530 600 C 526 520 522 450 520 384 Z', RTc, RTs);
-      s += rc(352, 226, 38, 34, 'none', BLc, 0) + rc(446, 226, 40, 172, 'none', BLc, 0) + rc(520, 226, 40, 162, 'none', RTc, 0) + rc(660, 264, 48, 22, 'none', RTc, 0);
-      s += rc(364, 356, 62, 42, 'none', BLc, 0) + rc(582, 346, 70, 42, 'none', RTc, 0);
-      // Segelklappen (zwischen Vorhof und Kammer) und Taschenklappen (am Beginn der Arterien)
-      const segel = (x, y, b) => `<path d="M ${x} ${y} C ${x + 6} ${y + 26} ${x + 14} ${y + 44} ${x + 22} ${y + 50} L ${x + b * 0.42} ${y} Z M ${x + b} ${y} C ${x + b - 6} ${y + 26} ${x + b - 14} ${y + 44} ${x + b - 22} ${y + 50} L ${x + b * 0.58} ${y} Z" fill="#ffffff" stroke="#334155" stroke-width="2"/>`
-        + ln(x + 22, y + 50, x + 26, y + 72, '#64748b', 1.5) + ln(x + b - 22, y + 50, x + b - 26, y + 72, '#64748b', 1.5);
-      s += segel(364, 360, 62) + segel(582, 350, 70);
-      const tasche = (x, y) => `<path d="M ${x} ${y} Q ${x + 7} ${y + 16} ${x + 13} ${y} Q ${x + 20} ${y + 16} ${x + 27} ${y} Q ${x + 33} ${y + 16} ${x + 40} ${y}" fill="#ffffff" fill-opacity=".85" stroke="#334155" stroke-width="2"/>`;
-      s += tasche(446, 250) + tasche(520, 250);
-      // untere Hohlvene: kommt von unten und mündet in den rechten Vorhof
-      s += rohr('M 300 740 L 300 300 Q 300 292 308 292 L 356 292 L 356 334 L 336 334 L 336 740 Z', BL, BLs) + rc(338, 296, 18, 36, 'none', BLc, 0);
+  herz: { titel: 'Herz', W: 1000, H: 812, unter: 'Herz von vorn, aufgeschnitten · blau: sauerstoffarmes Blut · rot: sauerstoffreiches Blut',
+    zeichne() {
+      // Frontalschnitt von vorn (rechte Herzhälfte im Bild links). Hinten → vorn: Lungengefäße rechts, Aorta, Herzmuskel mit vier Räumen, Lungenarterie, Klappen.
+      const B = ['#22397f', '#4a6bd0', '#9db4f5'], R = ['#8f1414', '#d5332e', '#ff9d92'], MU = '#6d1720';
+      const p = (d, fill, st, w, x = '') => `<path d="${d}" fill="${fill}" stroke="${st || 'none'}" stroke-width="${w || 0}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+      const st = (d, c, w, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${f(w)}" stroke-opacity="${o}"/>`, rohr = (d, w, F) => st(d, F[0], w + 5) + st(d, F[1], w) + st(d, F[2], w * .34, .38) + st(d, '#fff', w * .1, .28);
+      const ende = (x, y, rx, ry, w, F) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${w} ${x} ${y})" fill="${F[0]}" stroke="${F[2]}" stroke-width="2.5"/>`;
+      const verlauf = (id, x, y, r, a, b, c) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r}"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+      let s = '<defs>' + verlauf('hzM', 470, 440, 330, '#d9777a', '#bf4a50', '#8d2430') + verlauf('hzRA', 350, 360, 150, '#8ea8f0', '#5575d6', '#34509f') + verlauf('hzRV', 415, 520, 210, '#8ea8f0', '#5575d6', '#2f4a98') + verlauf('hzLA', 625, 350, 120, '#ff9288', '#e2504a', '#a92323') + verlauf('hzLV', 590, 520, 200, '#ff9288', '#df4a45', '#a01d20')
+        + '<linearGradient id="hzK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ecd6ac"/></linearGradient></defs>';
+      // hinter dem Herzen: rechte Lungenarterie, rechte Lungenvenen, absteigende Aorta, untere Hohlvene
+      s += rohr('M 264 217 C 340 206 420 200 520 206', 40, B) + ende(264, 217, 8, 22, -8, B);
+      s += rohr('M 252 284 C 290 284 320 292 360 306', 22, R) + ende(252, 284, 5, 13, 0, R) + rohr('M 248 330 C 285 330 320 336 360 346', 22, R) + ende(248, 330, 5, 13, 0, R);
+      s += rohr('M 668 170 C 676 230 672 300 660 380', 44, R);
+      s += rohr('M 346 736 C 344 690 340 590 352 480', 50, B) + ende(346, 736, 27, 8, 0, B);
+      // Körpervene von oben, dann Aorta mit Bogen und drei Abgängen
+      const obv = 'M 352 34 C 350 110 356 200 366 330';
+      s += rohr('M 486 100 C 474 74 462 50 452 24', 24, R) + ende(452, 24, 14, 5, -20, R) + rohr('M 552 76 C 550 54 550 36 550 14', 22, R) + ende(550, 14, 13, 5, 0, R) + rohr('M 610 92 C 618 70 628 46 638 24', 22, R) + ende(638, 24, 13, 5, 20, R);
+      s += rohr('M 550 430 C 520 372 462 318 450 236 C 440 156 490 96 556 92 C 620 90 660 122 668 176', 62, R);
+      s += rohr(obv, 50, B) + ende(352, 34, 27, 8, 0, B);
+      // Herzmuskel
+      const MUSKEL = 'M 350 292 C 298 298 268 376 280 452 C 288 560 372 660 474 706 C 536 734 588 754 620 746 C 684 694 732 594 726 484 C 724 412 718 334 674 298 C 646 278 606 280 580 304 C 566 330 560 350 548 372 L 440 372 C 432 332 424 306 404 298 C 388 292 368 290 350 292 Z';
+      s += p(MUSKEL, 'url(#hzM)', MU, 4);
+      // feine Muskelfasern an der Schnittfläche der Kammern
+      ['M 300 520 C 330 600 410 668 500 706', 'M 712 500 C 714 590 676 672 626 726', 'M 698 500 C 698 580 668 650 630 700', 'M 502 480 C 500 560 530 640 580 708', 'M 514 500 C 516 570 544 640 590 700'].forEach(d => { s += p(d, 'none', '#7d1f2a', 1.6, 'stroke-opacity=".32"'); });
+      // Innenräume
+      const RA = 'M 342 306 C 304 318 288 390 304 452 Q 308 478 322 484 L 424 462 C 434 420 436 356 418 322 C 402 304 366 300 342 306 Z';
+      const RV = 'M 320 488 C 336 570 420 650 536 702 C 498 646 468 580 474 506 C 478 466 500 446 500 388 L 442 388 L 440 440 Q 436 462 424 464 Z';
+      const LA = 'M 588 440 C 578 392 578 326 620 310 C 682 300 698 376 668 452 Z';
+      const LV = 'M 520 408 L 520 470 C 526 560 566 640 614 694 C 652 640 676 560 670 458 L 588 444 L 580 408 Z';
+      s += p(RA, 'url(#hzRA)', MU, 2.5) + p(RV, 'url(#hzRV)', MU, 2.5) + p(LA, 'url(#hzLA)', MU, 2.5) + p(LV, 'url(#hzLV)', MU, 2.5);
+      s += p('M 326 486 L 422 464', 'none', '#5575d6', 6) + p('M 592 444 L 665 456', 'none', '#df4a45', 6);
+      // Mündungen: Hohlvenen in den rechten, Lungenvenen in den linken Vorhof
+      s += `<ellipse cx="366" cy="318" rx="27" ry="11" fill="#2b4391" stroke="#9db4f5" stroke-width="2"/><ellipse cx="342" cy="436" rx="22" ry="15" fill="#2b4391" stroke="#9db4f5" stroke-width="2" transform="rotate(-10 342 436)"/>`;
+      s += rohr('M 756 295 C 736 300 706 316 676 338', 24, R) + ende(756, 295, 5, 14, -14, R) + rohr('M 758 357 C 740 358 712 366 680 382', 24, R) + ende(758, 357, 5, 14, -5, R);
+      s += '<ellipse cx="670" cy="342" rx="8" ry="13" fill="#8f1414" transform="rotate(-30 670 342)"/><ellipse cx="673" cy="386" rx="8" ry="13" fill="#8f1414" transform="rotate(-18 673 386)"/>';
+      // Papillarmuskeln und Balken der Kammerwand
+      const zapfen = (x1, y1, x2, y2, sx, sy) => p(`M ${x1} ${y1} Q ${(x1 + sx) / 2 - 3} ${(y1 + sy) / 2} ${sx} ${sy} Q ${(x2 + sx) / 2 + 3} ${(y2 + sy) / 2} ${x2} ${y2} Z`, '#c9565b', MU, 1.8);
+      s += zapfen(352, 568, 386, 606, 372, 540) + zapfen(486, 592, 476, 552, 446, 546) + zapfen(534, 566, 552, 618, 566, 548) + zapfen(660, 590, 642, 640, 630, 556);
+      s += p('M 400 616 C 420 606 446 616 470 640 M 424 634 C 446 630 470 642 494 666', 'none', '#7f94dd', 2.5, 'stroke-opacity=".75"') + p('M 582 640 C 596 632 618 632 640 622 M 594 660 C 606 654 616 654 626 652', 'none', '#ffb0a8', 2.5, 'stroke-opacity=".6"');
+      // Segelklappen mit Sehnenfäden (offen: Blut strömt in die Kammern)
+      const faden = (x, y, X, Y) => [-7, 0, 6].map(d => p(`M ${x + d * .5} ${y + d * .4} L ${X + d * .25} ${Y}`, 'none', '#fff6e2', 1.7)).join('');
+      s += faden(350, 520, 372, 542) + faden(410, 512, 446, 548) + faden(598, 508, 566, 550) + faden(650, 512, 630, 558);
+      s += p('M 318 484 C 332 488 342 502 354 526 C 340 524 324 512 318 484 Z M 428 460 C 418 474 414 490 406 518 C 420 508 432 490 428 460 Z M 584 440 C 594 456 594 480 594 512 C 606 494 606 466 592 442 Z M 672 454 C 664 468 658 490 654 518 C 642 500 648 470 664 452 Z', 'url(#hzK)', '#8a6a3a', 1.8);
+      // Lungenarterie: vor der Aorta nach oben, dann nach links
+      s += rohr('M 550 412 C 538 372 470 318 451 244', 62, R); /* Aortenwurzel: kommt sichtbar aus der linken Kammer */
+      s += rohr('M 471 390 C 470 320 484 236 540 206 C 600 178 670 186 738 202', 56, B) + ende(738, 202, 9, 30, 13, B);
+      // Taschenklappen am Ausgang der Kammern
+      const tasche = (x, y, b) => p(`M ${x} ${y - 12} C ${x} ${y + 12} ${x + b * .3} ${y + 16} ${x + b * .48} ${y - 6} C ${x + b * .3} ${y + 2} ${x + b * .12} ${y} ${x} ${y - 12} Z M ${x + b} ${y - 12} C ${x + b} ${y + 12} ${x + b * .7} ${y + 16} ${x + b * .52} ${y - 6} C ${x + b * .7} ${y + 2} ${x + b * .88} ${y} ${x + b} ${y - 12} Z`, 'url(#hzK)', '#8a6a3a', 1.8);
+      s += tasche(443, 386, 56) + tasche(521, 416, 58);
+      // Herzkranzgefäße, im Fett der Herzkranzfurche angeschnitten
+      [[291, 482], [708, 452]].forEach(([x, y]) => { s += `<ellipse cx="${x}" cy="${y}" rx="11" ry="17" fill="#f3d37a" stroke="#a9812f" stroke-width="1.5"/><circle cx="${x}" cy="${y - 6}" r="4.8" fill="#d5332e" stroke="#8f1414" stroke-width="1.5"/><circle cx="${x}" cy="${y + 6}" r="4.8" fill="#4a6bd0" stroke="#22397f" stroke-width="1.5"/>`; });
       // Fließrichtung
-      const pfeil = (x1, y1, x2, y2, c) => { const w = Math.atan2(y2 - y1, x2 - x1), a = 9; return ln(x1, y1, x2, y2, c, 3) + `<path d="M ${f(x2)} ${f(y2)} L ${f(x2 - a * Math.cos(w - 0.5))} ${f(y2 - a * Math.sin(w - 0.5))} L ${f(x2 - a * Math.cos(w + 0.5))} ${f(y2 - a * Math.sin(w + 0.5))} Z" fill="${c}"/>`; };
-      s += pfeil(371, 120, 371, 200, '#1e3a8a') + pfeil(466, 320, 466, 286, '#1e3a8a') + pfeil(420, 150, 300, 150, '#1e3a8a') + pfeil(540, 320, 540, 286, '#7f1d1d') + pfeil(760, 275, 700, 275, '#7f1d1d') + pfeil(318, 700, 318, 620, '#1e3a8a');
-      s += tx(330, 768, '← rechte Körperseite', '#475569', 19, 'middle', 'font-weight="600"') + tx(670, 768, 'linke Körperseite →', '#475569', 19, 'middle', 'font-weight="600"');
+      const pfeil = (x1, y1, x2, y2) => { const w = Math.atan2(y2 - y1, x2 - x1), a = 13; return p(`M ${x1} ${y1} L ${f(x2 - 8 * Math.cos(w))} ${f(y2 - 8 * Math.sin(w))}`, 'none', '#fff', 5, 'stroke-opacity=".92"') + `<path d="M ${x2} ${y2} L ${f(x2 - a * Math.cos(w - .55))} ${f(y2 - a * Math.sin(w - .55))} L ${f(x2 - a * Math.cos(w + .55))} ${f(y2 - a * Math.sin(w + .55))} Z" fill="#fff" fill-opacity=".92"/>`; };
+      s += pfeil(354, 120, 357, 172) + pfeil(344, 700, 342, 650) + pfeil(372, 440, 378, 500) + pfeil(462, 480, 470, 428) + pfeil(474, 330, 484, 282) + pfeil(620, 190, 676, 191) + pfeil(306, 212, 274, 216);
+      s += pfeil(738, 301, 708, 316) + pfeil(740, 358, 708, 367) + pfeil(622, 410, 624, 470) + pfeil(556, 500, 550, 446) + pfeil(444, 212, 450, 166) + pfeil(604, 100, 642, 128);
+      s += tx(330, 768, '← rechte Körperseite', '#475569', 18, 'middle', 'font-weight="600"') + tx(690, 768, 'linke Körperseite →', '#475569', 18, 'middle', 'font-weight="600"');
       return s;
     },
-    pts: [['obere Hohlvene', 371, 70, 'l', 60, 'bringt sauerstoffarmes Blut aus Kopf und Armen zum rechten Vorhof'],
-      ['Lungenarterie', 286, 146, 'l', 140, 'führt sauerstoffarmes Blut von der rechten Kammer zur Lunge'],
-      ['rechter Vorhof', 384, 300, 'l', 230, 'nimmt sauerstoffarmes Blut aus dem Körper auf'],
-      ['Segelklappe', 390, 384, 'l', 330, 'verhindert, dass Blut aus der Kammer in den Vorhof zurückfließt'],
-      ['rechte Kammer', 404, 476, 'l', 430, 'pumpt sauerstoffarmes Blut in die Lunge'],
-      ['untere Hohlvene', 318, 590, 'l', 560, 'bringt sauerstoffarmes Blut aus dem Unterkörper zum rechten Vorhof'],
-      ['Aorta', 700, 120, 'r', 50, 'führt sauerstoffreiches Blut von der linken Kammer in den Körper'],
-      ['Taschenklappe', 553, 254, 'r', 150, 'verhindert, dass Blut aus der Arterie in die Kammer zurückfließt'],
-      ['Lungenvene', 740, 275, 'r', 255, 'bringt sauerstoffreiches Blut von der Lunge zum linken Vorhof'],
-      ['linker Vorhof', 612, 318, 'r', 350, 'nimmt sauerstoffreiches Blut aus der Lunge auf'],
-      ['linke Kammer', 612, 480, 'r', 470, 'pumpt sauerstoffreiches Blut in den ganzen Körper (dickste Muskelwand)']] }
+    pts: [['obere Hohlvene', 353, 84, 'l', 60, 'bringt sauerstoffarmes Blut aus Kopf und Armen zum rechten Vorhof'],
+      ['Lungenarterie', 292, 224, 'l', 140, 'führt sauerstoffarmes Blut von der rechten Kammer zur Lunge'],
+      ['rechter Vorhof', 326, 386, 'l', 230, 'nimmt sauerstoffarmes Blut aus dem Körper auf'],
+      ['Segelklappe', 333, 504, 'l', 330, 'verhindert, dass Blut aus der Kammer in den Vorhof zurückfließt'],
+      ['rechte Kammer', 400, 572, 'l', 430, 'pumpt sauerstoffarmes Blut in die Lunge'],
+      ['untere Hohlvene', 338, 672, 'l', 560, 'bringt sauerstoffarmes Blut aus dem Unterkörper zum rechten Vorhof'],
+      ['Aorta', 640, 122, 'r', 50, 'führt sauerstoffreiches Blut von der linken Kammer in den Körper'],
+      ['Taschenklappe', 566, 420, 'r', 150, 'verhindert, dass Blut aus der Arterie in die Kammer zurückfließt'],
+      ['Lungenvene', 748, 296, 'r', 255, 'bringt sauerstoffreiches Blut von der Lunge zum linken Vorhof'],
+      ['linker Vorhof', 640, 384, 'r', 350, 'nimmt sauerstoffreiches Blut aus der Lunge auf'],
+      ['linke Kammer', 612, 580, 'r', 470, 'pumpt sauerstoffreiches Blut in den ganzen Körper (dickste Muskelwand)']] }
 };
 
 function bildGen(id, d) {
