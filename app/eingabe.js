@@ -174,7 +174,7 @@ function choose(P, e, wx, wy) {
         const setze = (Q, ende) => { const cur = T.page().items.find(i => i.id === ro.id); if (!cur) return; const [x, y] = world(Q.x, Q.y), [ax, ay] = T.objLocal(cur, x, y);
           const nd = Bt.ziehen({ ...Bt.def, ...cur.d }, griff.id, (ax + cur.w / 2) / k, (ay + cur.h / 2) / k, !!ende); if (!nd) return;
           if (!bewegt) { T.snap(); bewegt = true; } const g = T.genObj(cur.k, nd, false); T.replaceItem({ ...cur, d: nd, w: g.w * k, h: g.h * k }); T.render(); };
-        return { kind: 'move', greift: true, move(Q) { setze(Q, false); }, up(Q) { setze(Q, true); if (bewegt) T.changed && T.changed(); }, cancel() {} }; } } }
+        return { kind: 'move', greift: true, move(Q) { if (Bt.griffTipp && !bewegt && Math.hypot(Q.x - Q.sx, Q.y - Q.sy) < 10) return; setze(Q, false); }, up(Q) { if (Bt.griffTipp && !bewegt) { if (Bt.tippen) Bt.tippen(T.page().items.find(i => i.id === ro.id) || ro, griff.id); return; } setze(Q, true); if (bewegt) T.changed && T.changed(); }, cancel() {} }; } } }
   if (nurSchreiben && S.tool === 'stift' && T.stiftKnopf) { const kn = T.stiftKnopf(P, S.tool !== 'radierer' && topObjAt(wx, wy), wx, wy, () => { if (S.sel) { S.sel = null; T.renderOver(); } return werkzeug(P, e, wx, wy); }); if (kn) return kn; }
   if (nurSchreiben && S.sel) { const eh = eckHit(wx, wy); if (eh) return eh(P); } /* gewählte Form: Ecke auch mit dem Stift ziehen */
   if (nurSchreiben) { if (S.sel) { S.sel = null; T.renderOver(); } return werkzeug(P, e, wx, wy); }

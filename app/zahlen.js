@@ -177,7 +177,7 @@ function zahlenDialog(o) {
     h('div', { style: { maxHeight: '58vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' } }, ...felder), knoepfe(o, 'zahlen', z)]);
 }
 function einrichten(k) {
-  const Bk = B[k]; if (!Bk || Bk.__genT || AUSNAHMEN.has(k) || typeof Bk.gen !== 'function') return;
+  const Bk = B[k]; if (!Bk || Bk.__genT || Bk.eigenText || AUSNAHMEN.has(k) || typeof Bk.gen !== 'function') return;
   /* innerste Erzeugung umhüllen: ist 🙈 Erarbeiten schon eingerichtet, dessen Kern (__gen) – so wirkt es vor dem Verdecken */
   const feld = Bk.__gen ? '__gen' : 'gen', kern = Bk[feld];
   Bk.__genT = kern;

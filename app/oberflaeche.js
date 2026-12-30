@@ -363,7 +363,7 @@ function classroomPanel() {
   const C = T.CR || {};
   return [h('h3', {}, 'Klasse'), h('div', { class: 'tiles klein' }, kachel('📋', 'Klassenliste', () => klassenliste()), T.sitzplan ? kachel('🪑', 'Sitzplan', T.sitzplan) : ''),
     h('h3', {}, 'Zeit'), h('div', { class: 'tiles klein' }, kachel('⏳', 'Phasentimer', phasenWidget), kachel('⏱', 'Timer / Stoppuhr', timerWidget), kachel('🏁', 'Mehrere Stoppuhren', C.stoppuhren), kachel('🕘', 'Uhr & Datum', C.uhr)),
-    h('h3', {}, 'Klasse führen'), h('div', { class: 'tiles klein' }, kachel('🤫', 'Arbeits­symbole', C.arbeit), kachel('🚦', 'Ampel', C.ampel), kachel('🔊', 'Lautstärke', C.laut)),
+    h('h3', {}, 'Klasse führen'), h('div', { class: 'tiles klein' }, C.stundenziel ? kachel('📌', 'Stundenziel', C.stundenziel) : '', kachel('🤫', 'Arbeits­symbole', C.arbeit), kachel('🚦', 'Ampel', C.ampel), kachel('🔊', 'Lautstärke', C.laut)),
     h('h3', {}, 'Mitmachen'), h('div', { class: 'tiles klein' }, kachel('📊', 'Umfrage', C.umfrage), C.kugellager ? kachel('⭕', 'Kugellager', C.kugellager) : '', kachel('🏆', 'Punkte­stand', C.punkte), C.quiz ? kachel('🔔', 'Team-Quiz (Buzzer)', C.quiz) : '', C.buzzer ? kachel('🛎', 'Buzzer richtig / falsch', C.buzzer) : ''), /* 📢 Ruhe-Buzzer entfernt (Wunsch der Lehrkraft) */
     h('h3', {}, 'Zufall & Gruppen'), h('div', { class: 'tiles klein' }, kachel('🎯', 'Namen ziehen', zufallWidget), kachel('🎡', 'Glücksrad', C.gluecksrad), kachel('👥', 'Gruppen bilden', C.gruppen), kachel('🎲', 'Würfel', wuerfelWidget)),
     T.feiernDialog ? h('h3', {}, 'Feiern') : '', T.feiernDialog ? h('div', { class: 'tiles klein' }, kachel('🎉', 'Feiern', () => T.feiernDialog())) : '', /* Konfetti, Geburtstag, Glückwunsch */

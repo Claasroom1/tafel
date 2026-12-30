@@ -59,7 +59,7 @@ function verdeckt(g, d, P) {
 }
 const alleNr = (k, d) => { const g = B[k].__gen(d, T.palette ? T.palette(false) : {}); return felder(texte(g.svg)).map(l => l[0]); };
 function einrichten(k) {
-  const Bk = B[k]; if (!Bk || Bk.__gen) return;
+  const Bk = B[k]; if (!Bk || Bk.__gen || Bk.eigenText) return; /* eigenText = eigene Felder und Lösungen (struktur_tafeln.js) */
   Bk.__gen = Bk.gen;
   Bk.gen = (d, P) => { const g = Bk.__gen(d, P); return d.erarbeiten ? verdeckt(g, d, P) : g; };
   const tipAlt = Bk.tippen;

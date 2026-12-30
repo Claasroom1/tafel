@@ -17,7 +17,7 @@
   };
   /* aufgerufen aus eingabe.js, wenn der Stift schreiben würde. schreib() startet den normalen Strich. */
   T.stiftKnopf = (P, o, wx, wy, schreib) => {
-    const re0 = o && KNOPF[o.k], erarb = o && o.d && o.d.erarbeiten, re = (re0 || erarb) && { test: id => !!(re0 && re0.test(id)) || (!!erarb && id === 'talle') }, Bt = re && B[o.k]; /* talle = Knopf „Alle Lösungen“ (erarbeiten.js) */ if (!Bt || !Bt.tippen || !T.teilAtAlle) return null;
+    const re0 = o && (KNOPF[o.k] || (B[o.k] || {}).stiftKnopf), erarb = o && o.d && o.d.erarbeiten, re = (re0 || erarb) && { test: id => !!(re0 && re0.test(id)) || (!!erarb && id === 'talle') }, Bt = re && B[o.k]; /* talle = Knopf „Alle Lösungen“ (erarbeiten.js) */ if (!Bt || !Bt.tippen || !T.teilAtAlle) return null;
     const tid = T.teilAtAlle(o, wx, wy, id => re.test(id) && (!Bt.tippenFuer || Bt.tippenFuer(id))); if (!tid) return null;
     let w = null; const t0 = performance.now();
     return {

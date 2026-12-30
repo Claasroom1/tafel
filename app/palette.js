@@ -50,6 +50,7 @@ const AKTIONEN = {
   punkte: ['🏆', 'Punktestand', 'Classroom', () => C().punkte()],
   umfrage: ['📊', 'Umfrage', 'Classroom', () => C().umfrage()],
   kugellager: ['⭕', 'Kugellager', 'Classroom', () => C().kugellager()],
+  stundenziel: ['📌', 'Stundenziel anheften', 'Classroom', () => C().stundenziel()],
   quiz: ['🔔', 'Team-Quiz', 'Classroom', () => C().quiz && C().quiz()],
   einfuegen: ['🧩', 'Einfügen', 'Fenster', () => T.ui.zeigeDock('einfuegen', true)],
   mathe: ['🧮', 'Aufgaben (Mathe / NaWi)', 'Fenster', () => T.ui.zeigeDock('aufgaben', true)],
