@@ -2225,21 +2225,21 @@ function alleLoesungen(an) {
 }
 /* 🎲 Oben auf der Tafel: „Neue Aufgaben“ (und Lösungen zeigen/verdecken), solange auf der Seite Aufgaben aus dem Generator stehen */
 const aufgKnopf = h('div', { id: 'aufgKnopf' },
-  h('button', { class: 'big', title: 'Gleiches Thema, neue Zahlen – an derselben Stelle', onclick: () => neueAufgaben() }, '🎲 Neue Aufgaben'),
-  h('button', { class: 'big', title: 'Alle Lösungen aufdecken', onclick: () => alleLoesungen(true) }, '👁 Lösungen'),
-  h('button', { class: 'big', title: 'Alle Lösungen verdecken', onclick: () => alleLoesungen(false) }, '🙈'));
+  ...[1, 2, 3].map(s => h('button', { class: 'big', title: 'Niveau ' + s + ' – neue Aufgaben an derselben Stelle', onclick: () => neueAufgaben(s) }, '★'.repeat(s))),
+  h('button', { class: 'big', title: 'Gleiches Thema, gleiches Niveau – an derselben Stelle', onclick: () => neueAufgaben() }, 'Neue Zahlen'),
+  h('button', { class: 'big prim', onclick: () => alleLoesungen(T.page().items.some(i => i.k === 'loesung' && !i.d.offen)) }, 'Alle Lösungen')); /* einheitlich wie bei allen Aufgaben: Sterne, Neue Zahlen, Alle Lösungen */
 document.body.append(aufgKnopf);
 function aufgKnopfZeigen() {
   const pg = S.board && T.page(), m = pg && pg.aufgabenSatz, da = !!(m && pg.items.some(i => i.ag === m.ag)), mitL = da && pg.items.some(i => i.k === 'loesung');
-  aufgKnopf.classList.toggle('auf', da); aufgKnopf.querySelectorAll('button').forEach((b, i) => { if (i) b.style.display = mitL ? '' : 'none'; });
+  aufgKnopf.classList.toggle('auf', da); if (!da) return; const kn = aufgKnopf.children, A = T.AUFGABEN[m.typ]; for (let i = 0; i < 3; i++) kn[i].classList.toggle('on', i + 1 === m.stufe);
+  const t = A && KAT_FACH(A.kat || '') === 'mathe' ? 'Neue Zahlen' : 'Neue Aufgabe', l = mitL && !pg.items.some(i => i.k === 'loesung' && !i.d.offen) ? 'Verdecken' : 'Alle Lösungen'; if (kn[3].textContent !== t) kn[3].textContent = t; if (kn[4].textContent !== l) kn[4].textContent = l; kn[4].style.display = mitL ? '' : 'none';
 }
 { const r0 = T.render; T.render = () => { r0(); aufgKnopfZeigen(); }; } /* bei jedem Neuzeichnen prüfen (Seitenwechsel, Rückgängig, Einfügen …) */
-function neueAufgaben() {
+function neueAufgaben(stufe) {
   const pg = T.page(), m = pg.aufgabenSatz;
   if (!m || !pg.items.some(i => i.ag === m.ag) || !T.AUFGABEN[m.typ]) { toast('Auf dieser Seite stehen keine Aufgaben aus dem Generator.'); return; }
   T.snap(); pg.items = pg.items.filter(i => i.ag !== m.ag); S.sel = null;
-  aufgabenEinfuegen(T.erzeugeAufgaben(m.typ, m.stufe, m.anz), m.loes, m.platz, { ...m, ohneSnap: true });
-  toast('🎲 Neue Aufgaben – gleiches Thema, neue Zahlen.', 1800);
+  const st = stufe || m.stufe; aufgabenEinfuegen(T.erzeugeAufgaben(m.typ, st, m.anz), m.loes, m.platz, { ...m, stufe: st, ohneSnap: true });
 }
 T.alleLoesungen = alleLoesungen; T.neueAufgaben = neueAufgaben;
 

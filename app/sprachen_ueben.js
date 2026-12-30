@@ -55,12 +55,15 @@ const RECHT = {
 };
 const mische = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* so groß, dass alles zwischen Kopfleiste und Dock passt (Höhen gemessen: ★ 4 Sätze mit Regel, ★★ 5 Sätze, ★★★ 4 Sätze mit Schreibfeld) */
-const los = (saetze, nv) => { T.closeDlg(); const r = T.viewRect(), z = T.page().view.z, frei = r.y1 - r.y0 - 300 / z;
+const ziehe = (saetze, nv) => mische(saetze).slice(0, nv === 2 ? 5 : 4).join('\n');
+/* „Neue Aufgabe“ auf der Tafel: zieht andere Sätze aus demselben Vorrat, Schlüssel z. B. „k:neben“ oder „r:“ (alles gemischt) */
+T.uebVorrat = (schl, nv) => { const [a, b] = String(schl || '').split(':'), SETS = { k: KOMMA, r: RECHT }[a]; return SETS ? ziehe(SETS[b] ? SETS[b][1] : Object.values(SETS).flatMap(s => s[1]), nv) : null; };
+const los = (saetze, nv, vorrat) => { T.closeDlg(); const r = T.viewRect(), z = T.page().view.z, frei = r.y1 - r.y0 - 300 / z;
   const k = T.clamp(Math.min(1 / z, frei / [0, 690, 560, 880][nv], (r.x1 - r.x0 - 120 / z) / 1300), 0.35, 4);
-  T.uebungErzeugen('tipp', mische(saetze).slice(0, nv === 2 ? 5 : 4).join('\n'), { nv, k }); };
+  T.uebungErzeugen('tipp', ziehe(saetze, nv), { nv, k, vorrat }); };
 const fenster = (titel, SETS) => T.openDlg([h('h2', {}, titel),
   h('p', { class: 'hint' }, 'Es kommen vier oder fünf Sätze auf die Tafel, jedes Mal andere. ★ mit Regel · ★★ ohne Hilfe · ★★★ Regel selbst aufschreiben'),
-  h('div', { class: 'su-liste' }, ...[...Object.values(SETS), ['Alles gemischt', Object.values(SETS).flatMap(s => s[1])]].map(([n, s]) => h('div', { class: 'su-zeile' }, h('b', {}, n), ...[1, 2, 3].map(nv => h('button', { class: 'big', title: n + ', Niveau ' + nv, onclick: () => los(s, nv) }, '★'.repeat(nv)))))),
+  h('div', { class: 'su-liste' }, ...[...Object.entries(SETS).map(([q, s]) => [...s, q]), ['Alles gemischt', Object.values(SETS).flatMap(s => s[1]), '']].map(([n, s, q]) => h('div', { class: 'su-zeile' }, h('b', {}, n), ...[1, 2, 3].map(nv => h('button', { class: 'big', title: n + ', Niveau ' + nv, onclick: () => los(s, nv, (SETS === KOMMA ? 'k:' : 'r:') + q) }, '★'.repeat(nv)))))),
   h('div', { class: 'acts' }, h('button', { class: 'big', onclick: () => T.closeDlg() }, 'Schließen'))], true);
 GV.Sprachen.splice(GV.Sprachen.findIndex(v => /Writing/.test(v[1])), 0, ...NEU,
   ['✏️', 'Kommas setzen', () => fenster('Kommas setzen', KOMMA)], ['🔎', 'Rechtschreibung üben', () => fenster('Rechtschreibung üben', RECHT)]);

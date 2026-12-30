@@ -1708,3 +1708,6 @@ body.seitenAuf:not(.seitenFrei):not(.seite-links) #nreiter.links-leiste, body.se
 
 /* ☆ auf den Erklärungs-Kacheln links oben (rechts sitzt 📝) */
 .rw-tile .fav-stern { top: 4px; left: 4px; right: auto; transform: none; }
+/* Aufgabenleiste: Sterne, Neue Zahlen, Alle Lösungen */
+#aufgKnopf .big { white-space: nowrap; } #aufgKnopf .big.on { background: var(--acc); color: var(--acc-ct, #fff); }
+body:has(#stundenziel) #aufgKnopf { top: 122px; }

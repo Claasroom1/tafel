@@ -12,7 +12,9 @@ const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g
 /* Texte im SVG finden (der erste ist die Überschrift und bleibt stehen) und ihre ungefähre Fläche schätzen */
 function texte(svg) {
   const out = [], re = /<text ([^>]*)>([^<]*)<\/text>/g; let m;
+  const leiste = svg.indexOf('<g class="leiste">'); /* Aufgabenleiste (Sterne, Neue Zahlen …) bleibt immer lesbar */
   while ((m = re.exec(svg))) {
+    if (leiste >= 0 && m.index > leiste) break;
     const a = m[1], t = ent(m[2]); if (!t.trim()) continue;
     const x = +attr(a, 'x') || 0, y = +attr(a, 'y') || 0, gr = +attr(a, 'font-size') || 20, anker = attr(a, 'text-anchor') || 'start', fett = /font-weight="(700|bold)"/.test(a);
     const w = Math.max(gr, textBreite(t, gr, fett) + 4), hh = gr * 1.25, x0 = anker === 'middle' ? x - w / 2 : anker === 'end' ? x - w : x;

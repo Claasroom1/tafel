@@ -60,6 +60,7 @@ const winkelZeichen = (a, fussPx, groesse = 14) => { /* rechter Winkel am Lotfu�
 const flaeche2 = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); /* > 0: im Uhrzeigersinn (y nach unten) */
 
 // ================= ✏️ Übungsvorlage =================
+const STUFE_A = ['senkrecht', 'waagerecht', 'schraeg']; /* ★ senkrechte, ★★ waagerechte, ★★★ schräge Achse */
 B.achsvorlage = { name: 'Achsensymmetrie üben', gruppe: 'Mathe',
   def: { aufgabe: 'spiegeln', figur: 'haus', achse: 'senkrecht', loesung: false, namen: true },
   felder: [{ k: 'aufgabe', l: 'Aufgabe', typ: 'auswahl', opts: [['spiegeln', 'Figur an der Achse spiegeln'], ['achse', 'Symmetrieachse einzeichnen']] },
@@ -69,7 +70,7 @@ B.achsvorlage = { name: 'Achsensymmetrie üben', gruppe: 'Mathe',
     const achse = ACHSEN.some(a => a[0] === d.achse) ? d.achse : 'senkrecht', sz = szene(passtFig(achse).includes(d.figur) ? d.figur : passtFig(achse)[0], achse), finden = d.aufgabe === 'achse';
     const [a0, a1] = achsenEnden(achse).map(px), teile = [];
     let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18" fill="#ffffff" stroke="${RAND}" stroke-width="2"/>`;
-    s += txt(30, 40, finden ? '🦋 Zeichne die Symmetrieachse ein.' : '🦋 Spiegle die Figur an der roten Achse.', 28, TINTE, 'font-weight="700"') + karo();
+    s += karo(); /* Überschrift und Knöpfe kommen unten dazu */
     const ZIEL = finden ? null : lin(a0, a1, ROT, 4, STRICH);
     if (ZIEL) s += ZIEL;
     for (const z of sz.orig) s += zug(z.map(px), BLAU, 4.5);
@@ -81,13 +82,13 @@ B.achsvorlage = { name: 'Achsensymmetrie üben', gruppe: 'Mathe',
       if (finden) s += lin(a0, a1, GRUEN, 4, STRICH);
       else { for (const z of sz.bild) s += zug(z.map(px), GRUEN, 4, 'stroke-dasharray="10 7"');
         sz.ecken.forEach(({ q }, i) => { s += punkt(px(q), GRUEN, 5); if (zeigeNamen) s += namenAn(px(q), NAMEN[i] + '′', GRUEN, achse, q); }); } }
-    /* 👁 Lösung: antippen schaltet um */
-    const bx = W - 190, by = 18;
-    s += `<rect x="${bx}" y="${by}" width="160" height="44" rx="22" fill="${d.loesung ? GRUEN : '#eef2f7'}" stroke="${d.loesung ? GRUEN : RAND}" stroke-width="2"/>` + txt(bx + 80, by + 22, d.loesung ? '🙈 Lösung weg' : '👁 Lösung', 20, d.loesung ? '#fff' : TINTE, 'text-anchor="middle" font-weight="700"');
-    teile.push({ id: 'loes', x: bx, y: by, w: 160, h: 44 });
+    /* dieselbe Leiste wie bei allen Aufgaben: Sterne = Lage der Achse, Neue Aufgabe, Lösungen (Selbstprüfung, deshalb auch in der Schüler-Version) */
+    const b = T.feldbau({}, T.palette(false), W); b.kopf(finden ? 'Zeichne die Symmetrieachse ein.' : 'Spiegle die Figur an der roten Achse.', [['stufe', '★'.repeat(STUFE_A.indexOf(achse) + 1)], ['neu', 'Neue Aufgabe'], ['loes', d.loesung ? 'Verdecken' : 'Alle Lösungen', 1]]);
+    s += b.s; teile.push(...b.teile);
     return { svg: T._svg.doc(W, H, s), w: W, h: H, teile };
   } };
-B.achsvorlage.tippen = o => T.bausteinAendern(o, { f: dd => ({ d: { ...dd, loesung: !dd.loesung } }) });
+const neueFigur = (dd, achse) => { const ks = passtFig(achse), l = ks.filter(k => k !== dd.figur); return { ...dd, achse, figur: l.length ? T.zufallAus(l) : ks[0], loesung: false }; };
+B.achsvorlage.tippen = (o, id) => T.bausteinAendern(o, { f: dd => { const s = T.stufeAus(id || ''); return { d: s ? (STUFE_A[s - 1] === dd.achse ? dd : neueFigur(dd, STUFE_A[s - 1])) : id === 'neu' ? neueFigur(dd, STUFE_A.includes(dd.achse) ? dd.achse : 'senkrecht') : { ...dd, loesung: !dd.loesung } }; } });
 B.achsvorlage.schnell = d => [
   { l: d.loesung ? '🙈 Lösung weg' : '👁 Lösung zeigen', f: dd => ({ d: { ...dd, loesung: !dd.loesung } }) },
   { l: '🔀 Andere Figur', f: dd => { const ks = passtFig(dd.achse || 'senkrecht'), i = ks.indexOf(dd.figur); return { d: { ...dd, figur: ks[(i + 1) % ks.length], loesung: false } }; } },

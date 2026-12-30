@@ -344,7 +344,7 @@ const AKTION = {
     if (a === 'pruefen') {
       let gef = 0, zuviel = 0;
       Z.forEach(z => { if (!z.d.markiert) { setz(z, { status: null }); return; } if (z.d.fehler) gef++; else zuviel++; setz(z, { status: z.d.fehler ? 'richtig' : 'falsch' }); });
-      T.toast(gef === nf && !zuviel ? `🎉 Alle ${nf} Fehler gefunden! Verbesserungen vergleichen: 💡 Lösung.` : `${gef} von ${nf} Fehlern gefunden` + (zuviel ? ` – ${zuviel === 1 ? '1 markierte Zeile ist' : zuviel + ' markierte Zeilen sind'} richtig.` : '.'), 4000);
+      T.toast(gef === nf && !zuviel ? `🎉 Alle ${nf} Fehler gefunden! Verbesserungen vergleichen: Alle Lösungen.` : `${gef} von ${nf} Fehlern gefunden` + (zuviel ? ` – ${zuviel === 1 ? '1 markierte Zeile ist' : zuviel + ' markierte Zeilen sind'} richtig.` : '.'), 4000);
       if (gef === nf && !zuviel) T.beep && T.beep();
     } else if (a === 'mischen') { Z.forEach(z => setz(z, { markiert: !!z.d.vorgabe, status: null })); loesZeigen(items, false); }
     else { Z.forEach(z => setz(z, { markiert: !!z.d.fehler, status: null })); loesZeigen(items, true); }
@@ -365,7 +365,7 @@ const AKTION = {
     if (a === 'pruefen') {
       let r = 0, offen = 0;
       Bl.forEach(b => { if (!b.d.stimme) { offen++; setz(b, { status: null }); return; } if (b.d.stimme === b.d.soll) r++; setz(b, { status: b.d.stimme === b.d.soll ? 'richtig' : 'falsch' }); });
-      T.toast(r === Bl.length ? '🎉 Alles richtig eingeschätzt! Begründungen vergleichen: 💡 Lösung.' : `${r} von ${Bl.length} richtig eingeschätzt` + (offen ? ` – ${offen} noch offen.` : '.'), 4000);
+      T.toast(r === Bl.length ? '🎉 Alles richtig eingeschätzt! Begründungen vergleichen: Alle Lösungen.' : `${r} von ${Bl.length} richtig eingeschätzt` + (offen ? ` – ${offen} noch offen.` : '.'), 4000);
       if (r === Bl.length) T.beep && T.beep();
     } else if (a === 'mischen') { Bl.forEach(b => setz(b, { stimme: 0, status: null })); loesZeigen(items, false); }
     else { Bl.forEach(b => setz(b, { stimme: b.d.soll, status: 'richtig' })); loesZeigen(items, true); }
@@ -466,21 +466,24 @@ T.uebungErzeugen = (typ, text, opt = {}) => {
   const ky = Math.max(...neu.map(o => o.y + o.h)) + 30 * k;
   const knoepfe = typ === 'memory' ? [['↺ Neu mischen', 'mischen', '#64748b', '#64748b'], ['💡 Alle aufdecken', 'loesung', '#f59e0b', '#f97316']]
     : typ === 'karten' ? [['↺ Mischen', 'mischen', '#64748b', '#64748b'], ['🔁 Alle umdrehen', 'loesung', '#f59e0b', '#f97316']]
-    : typ === 'luecke' && nv === 3 ? [['💡 Lösung', 'loesung', '#f59e0b', '#f97316']]
-    : typ === 'fehler' && nv === 1 ? [['💡 Lösung', 'loesung', '#f59e0b', '#f97316'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b']]
-    : BAU[typ] ? [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']]
-    : [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Mischen', 'mischen', '#64748b', '#64748b'], ['💡 Lösung', 'loesung', '#f59e0b', '#f97316']];
+    : typ === 'luecke' && nv === 3 ? [['Alle Lösungen', 'loesung', '#f59e0b', '#f97316']]
+    : typ === 'fehler' && nv === 1 ? [['Alle Lösungen', 'loesung', '#f59e0b', '#f97316'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b']]
+    : BAU[typ] ? [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Von vorn', 'mischen', '#64748b', '#64748b'], ['Alle Lösungen', 'loesung', '#f59e0b', '#f97316']]
+    : [['✓ Prüfen', 'pruefen', '#16a34a', '#22c55e'], ['↺ Mischen', 'mischen', '#64748b', '#64748b'], ['Alle Lösungen', 'loesung', '#f59e0b', '#f97316']];
   const quelle = { typ, quelle: text, ox: x0, oy: yStart, ok: k, nv };
   const kb = typ === 'memory' || typ === 'karten' ? 300 : 220;
-  knoepfe.forEach(([t, a, c1, c2], i) => neu.push(objekt('uknopf', { text: t, aktion: a, uid, farbe: c1, farbe2: c2, ...quelle, w: kb }, x0 + i * (kb + 20) * k, ky, k)));
+  /* einheitliche Reihenfolge wie bei allen Aufgaben: Sterne, „Neue Aufgabe“ (wenn es einen Vorrat gibt), Prüfen, Von vorn, Alle Lösungen */
+  if (opt.vorrat) { quelle.vorrat = opt.vorrat; knoepfe.unshift(['Neue Aufgabe', 'neu', '#1565c0', '#1565c0']); }
+  const xk = typ === 'karten' ? 0 : 380;
+  knoepfe.forEach(([t, a, c1, c2], i) => neu.push(objekt('uknopf', { text: t, aktion: a, uid, farbe: c1, farbe2: c2, ...quelle, w: kb }, x0 + (xk + i * (kb + 20)) * k, ky, k)));
   if (typ !== 'karten') [1, 2, 3].forEach((s, i) => neu.push(objekt('uknopf', { text: '★'.repeat(s), aktion: 'niveau', stufe: s, uid, ...quelle, w: 110, h: 60,
-    farbe: s === nv ? '#f3bf45' : '#94a3b8', farbe2: s === nv ? '#f3bf45' : '#cbd5e1' }, x0 + (knoepfe.length * (kb + 20) + 20 + i * 120) * k, ky + 5 * k, k)));
+    farbe: s === nv ? '#f3bf45' : '#94a3b8', farbe2: s === nv ? '#f3bf45' : '#cbd5e1' }, x0 + i * 120 * k, ky + 5 * k, k)));
   T.snap(); neu.forEach(o => pg.items.push(o));
   if (!fest && y0 > r.y1 - 250 * k) { pg.view.y = 70 - (y0 - 30 * k) * z; } // Übung liegt unterhalb: Tafel dorthin schieben
   T.render();
   if (!fest && T.UEBUNGEN[typ] && T.UEBUNGEN[typ].tafel) T.toast(T.UEBUNGEN[typ].tafel, 3500);
   else if (!fest) T.toast(typ === 'memory' ? 'Memory steht auf der Tafel – zwei Karten antippen.' : typ === 'karten' ? 'Karteikarten stehen auf der Tafel – antippen dreht um.' : 'Übung steht auf der Tafel – Kärtchen ziehen, dann „✓ Prüfen“. ★ / ★★ / ★★★ wechselt das Niveau.', 3500);
-  else T.toast('Niveau ' + '★'.repeat(nv), 1500);
+  else if (!opt.neu) T.toast('Niveau ' + '★'.repeat(nv), 1500);
 };
 // Karteikarte umdrehen
 T.karteWenden = o => { if (o.d.tipp && TIPP[o.d.tipp]) { T.snap(); TIPP[o.d.tipp](o); T.render(); return; } /* neue Übungsarten: Antippen */
@@ -530,11 +533,12 @@ T.memoryTipp = o => {
 };
 T.uebungAktion = knopf => {
   const pg = T.page(), uid = knopf.d.uid, items = pg.items.filter(i => i.d && i.d.uid === uid), karten = items.filter(i => i.k === 'ukarte' && (i.d.ziehbar || i.d.mc));
+  if (knopf.d.aktion === 'neu') { const l = T.uebVorrat && T.uebVorrat(knopf.d.vorrat, knopf.d.nv); if (!l) return; T.snap(); const p = T.page(); p.items = p.items.filter(i => !(i.d && i.d.uid === uid)); T.uebungErzeugen(knopf.d.typ, l, { nv: knopf.d.nv, x0: knopf.d.ox, y0: knopf.d.oy, k: knopf.d.ok, vorrat: knopf.d.vorrat, neu: true }); return; }
   if (knopf.d.aktion === 'niveau') { // Übung an gleicher Stelle im anderen Niveau neu aufbauen
     if (knopf.d.quelle == null) return; T.snap();
     const pgx = T.page(); pgx.items = pgx.items.filter(i => !(i.d && i.d.uid === uid));
     const lage = new Map(items.filter(i => i.k === 'uziel').map(i => [i.d.id, i])); /* Zuordnungskästen: verschobene Kästen bleiben, wo sie sind */
-    T.uebungErzeugen(knopf.d.typ, knopf.d.quelle, { nv: knopf.d.stufe, x0: knopf.d.ox, y0: knopf.d.oy, k: knopf.d.ok });
+    T.uebungErzeugen(knopf.d.typ, knopf.d.quelle, { vorrat: knopf.d.vorrat, nv: knopf.d.stufe, x0: knopf.d.ox, y0: knopf.d.oy, k: knopf.d.ok });
     if (knopf.d.typ === 'kaesten') { const it = T.page().items, kn = it.filter(i => i.k === 'uknopf').pop(), nu = kn && kn.d.uid;
       T.page().items = it.map(i => { const a = i.k === 'uziel' && i.d.uid === nu && lage.get(i.d.id); return a ? { ...i, x: a.x, y: a.y, ...(a.fest ? { fest: true } : {}) } : i; }); T.render(); }
     return;

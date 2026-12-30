@@ -372,8 +372,22 @@ B.zahlenmauer = { name: 'Zahlenmauer', gruppe: 'Mathe', def: { anzahl: 4, steine
       if (gefuellt) s += tx(x + sw / 2, y + sh / 2, eigen != null && eigen !== '' ? String(eigen) : zText(v), P.ink, Math.min(30, sh * 0.5), 'middle', k === 0 ? 'font-weight="700"' : '');
       teile.push({ id, x, y, w: sw, h: sh });
     }
-    return { svg: doc(W, H, s), w: W, h: H, teile };
+    if (!d.leiste) return { svg: doc(W, H, s), w: W, h: H, teile };
+    /* Aufgabenleiste unter der Mauer: Sterne, Neue Zahlen, Alle Lösungen (breite Mauer eine Zeile, sonst zwei) */
+    const voll = !T.SCHUELER && R[0].some(v => v != null), eine = W >= 600, bw = eine ? 580 : 380, q = Math.min(1, W / bw), b = T.feldbau({}, P, bw), hb = (eine ? 66 : 126) * q, x0 = (W - bw * q) / 2;
+    b.sterne(4, 10, +d.niveau || 1); b.knopf('neu', 206, 10, 168, 48, 'Neue Zahlen'); if (voll) b.knopf('l_alle', eine ? 386 : 4, eine ? 10 : 70, eine ? 190 : 370, 48, d.zeigen === 'alle' ? 'Verdecken' : 'Alle Lösungen', 1);
+    const h2 = H + (voll || eine ? hb : 66 * q);
+    teile.push(...b.teile.map(t => ({ ...t, x: x0 + t.x * q, y: H + t.y * q, w: t.w * q, h: t.h * q })));
+    return { svg: doc(W, h2, rc(0, 0, W, h2, 'none', '#ffffff', 0) + s + `<g transform="translate(${f(x0)} ${f(H)}) scale(${q})">${b.s}</g>`), w: W, h: h2, teile };
   } };
+/* neu eingefügte Mauern bekommen die Leiste, ältere gespeicherte behalten ihr Maß (Leiste kommt dort mit „Neue Zahlen“ dazu) */
+Object.defineProperty(B.zahlenmauer.def, 'toJSON', { enumerable: false, value: function () { return { ...this, leiste: true }; } });
+/* ★ kleine Zahlen, nach oben rechnen · ★★ größere Zahlen · ★★★ nur ein Randstein je Reihe: auch zurückrechnen */
+const mauerNeu = (d, nv = String(d.niveau || 1)) => { const n = T.clamp(Math.round(d.anzahl || 4), 2, 8), max = { 1: n <= 3 ? 20 : n <= 5 ? 12 : 6, 2: n <= 3 ? 90 : n <= 5 ? 50 : 25, 3: n <= 3 ? 60 : n <= 5 ? 30 : 15 }[nv], re = Math.random() < 0.5;
+  return { ...d, niveau: nv, leiste: true, eig: {}, steine: Array.from({ length: n }, () => (nv === '2' ? 5 : 1) + Math.floor(Math.random() * max)).join('; '), zeigen: nv === '3' ? 'leer' : 'grund', wechsel: nv === '3' ? Array.from({ length: n }, (_, k) => k + ',' + (re ? n - 1 - k : 0)) : [], zuvor: null }; };
+B.zahlenmauer.tippenFuer = id => /^(neu|l_alle|stufe_\d)$/.test(id); B.zahlenmauer.tippenAuswahl = true; B.zahlenmauer.stiftKnopf = /^(neu|l_alle|stufe_\d)$/;
+const mauerLoesung = d => d.zeigen === 'alle' ? { ...d, ...(d.zuvor || { zeigen: 'grund', wechsel: [] }), zuvor: null } : { ...d, zuvor: { zeigen: d.zeigen, wechsel: d.wechsel || [] }, zeigen: 'alle', wechsel: [] };
+B.zahlenmauer.tippen = (o, id) => T.bausteinAendern(o, { f: d => ({ d: id === 'neu' ? mauerNeu(d) : id === 'l_alle' ? mauerLoesung(d) : T.stufeAus(id) ? mauerNeu(d, T.stufeAus(id)) : d }) });
 // 🔢 Zahlen antippen statt tippen (am Board gibt es keine Tastatur): oben die Steine, darunter die Zahlen.
 // Gewählte Zahl springt automatisch zum nächsten Stein; Grundsteine aus „steine“ werden dazu einzeln übernommen.
 const MZ = [...Array.from({ length: 21 }, (_, i) => i), 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
@@ -404,9 +418,9 @@ function mauerWahl(o, start) {
 }
 B.zahlenmauer.schnell = [
   { l: '🔢 Zahlen wählen', aus: o => mauerWahl(o) },
-  { l: '🎲 Neue Zahlen', f: d => { const n = T.clamp(Math.round(d.anzahl || 4), 2, 8), max = n <= 3 ? 20 : n <= 5 ? 12 : 6, e = { ...(d.eig || {}) }; Object.keys(e).forEach(k => { if (k.startsWith('0,')) delete e[k]; }); return { d: { ...d, eig: e, steine: Array.from({ length: n }, () => 1 + Math.floor(Math.random() * max)).join('; '), wechsel: [] } }; } },
-  { l: '👁 Lösung', f: d => ({ d: { ...d, zeigen: 'alle', wechsel: [] } }) },
-  { l: '🙈 Wieder leer', f: d => ({ d: { ...d, zeigen: 'grund', wechsel: [] } }) },
+  { l: '🎲 Neue Zahlen', f: d => ({ d: mauerNeu(d) }) },
+  { l: '👁 Alle Lösungen', f: d => ({ d: d.zeigen === 'alle' ? d : mauerLoesung(d) }) },
+  { l: '🙈 Verdecken', f: d => ({ d: d.zeigen === 'alle' ? mauerLoesung(d) : d }) },
   { l: '🧹 Alles leeren', f: d => ({ d: { ...d, steine: '', eig: {}, zeigen: 'grund', wechsel: [] } }) },
   { l: '＋ Reihe', f: d => ({ d: { ...d, anzahl: Math.min(8, Math.round(d.anzahl || 4) + 1), wechsel: [] } }) },
   { l: '− Reihe', f: d => ({ d: { ...d, anzahl: Math.max(2, Math.round(d.anzahl || 4) - 1), wechsel: [] } }) }];

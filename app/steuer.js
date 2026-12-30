@@ -58,8 +58,9 @@ B.wi_steuer = { name: 'Steuererklärung (vereinfacht)', gruppe: 'Gesellschaft', 
   felder: [z('name', 'Name (erfunden)'), z('beruf', 'arbeitet in: …'), z('monate', 'Monate gearbeitet'), z('brutto', 'Bruttolohn im Jahr in €'), z('lohn', 'Schon gezahlte Lohnsteuer in €'), z('vers', 'Versicherungsbeiträge in €'), z('km', 'Weg zur Arbeit in km (eine Strecke)'), z('tage', 'Tage im Betrieb'), z('home', 'Tage im Homeoffice'), z('mittel', 'Arbeitsmittel, Fortbildung in €'), z('spende', 'Spenden in €'), z('weitere', 'Nebeneinkünfte in €'),
     { k: 'hilfe', l: 'Rechenhilfen zeigen', typ: 'check' }, { k: 'leer', l: 'Leeres Formular (ohne Fall)', typ: 'check' }],
   gen: (d, P) => {
-    const W = 1240, w = werteVon(d), r = rechne(d), auf = new Set(d.auf || []), leer = !!d.leer, schueler = !!d.erarbeiten, teile = [], ton = c => c + (P.ink === '#1a1a1a' ? '14' : '40'); let s = '';
-    s += fe(30, 42, '💼 Steuererklärung', 32, P.ink, { b: 1 }) + fe(W - 30, 34, 'vereinfacht · Werte ' + w.titel, 17, P.ink, { e: 1 }) + fe(W - 30, 58, 'alleinstehend, ohne Kirchensteuer', 17, P.ink, { e: 1 });
+    const W = 1240, w = werteVon(d), r = rechne(d), auf = new Set(d.auf || []), leer = !!d.leer, schueler = !!d.erarbeiten, teile = [], ton = c => c + (P.ink === '#1a1a1a' ? '14' : '40'); let s = '', leiste = '';
+    s += fe(30, 42, 'Steuererklärung', 32, P.ink, { b: 1 }) + ['Werte ' + w.titel, 'vereinfacht, alleinstehend, ohne Kirchensteuer'].map((q, i) => { const m = T._mctx || (T._mctx = document.createElement('canvas').getContext('2d')); m.font = '17px "Segoe UI"'; return fe(296, 32 + i * 24, q, Math.min(17, Math.floor(17 * (leer ? 900 : 330) / m.measureText(q).width * 2) / 2), P.ink); }).join('');
+    if (!leer) { const b = T.feldbau({}, P, W); b.kopf('', [['stufe', '★'.repeat(+d.niveau || 2)], ['neu', 'Neue Zahlen'], ...(schueler ? [] : [['l_alle', auf.size ? 'Verdecken' : 'Alle Lösungen', 1]])], 18); leiste = '<g class="leiste">' + b.s + '</g>'; teile.push(...b.teile); }
     /* Unterlagen */
     const karte = (y, titel, zeilen, c) => { const h = 40 + zeilen.length * 31; s += ka(20, y, 440, h, P.papier, c, 2) + ka(20, y, 440, 32, c) + fe(34, y + 17, titel, 19, '#fff', { b: 1 });
       zeilen.forEach(([n, w], i) => { const yy = y + 51 + i * 31; s += fe(34, yy, n, 19, P.ink) + (leer ? li(320, yy + 11, 446, yy + 11, GRAU, 1.5, 'stroke-dasharray="5 5"') : fe(446, yy, w, 20, P.ink, { e: 1, b: 1 })); }); return y + h + 12; };
@@ -94,9 +95,10 @@ B.wi_steuer = { name: 'Steuererklärung (vereinfacht)', gruppe: 'Gesellschaft', 
     if (!offen) s += ka(xE, yy + 46, bE, 40, P.papier, GRAU, 1.5, 6);
     if (!schueler && !leer) { if (!offen) s += ka(xK + 6, yy + 48, 122, 36, 'none', GRAU, 1.5, 6, 'stroke-dasharray="5 5"') + fe(xK + 67, yy + 67, '?', 20, P.ink, { m: 1, b: 1 }); teile.push({ id: 'erg', x: offen ? X + 44 : xK, y: yy + 40, w: offen ? W - 64 - X : 134, h: 56 }); }
     const H = Math.max(yL, yy + 96 + 20);
-    return { w: W, h: H, teile, svg: T._svg.doc(W, H, ka(1, 1, W - 2, H - 2, P.papier, '#3a6d99', 2, 18) + s) };
+    return { w: W, h: H, teile, svg: T._svg.doc(W, H, ka(1, 1, W - 2, H - 2, P.papier, '#3a6d99', 2, 18) + s + leiste) };
   },
-  tippen: (o, id) => T.bausteinAendern(o, { f: dd => { const a = new Set(dd.auf || []); a.has(id) ? a.delete(id) : a.add(id); return { d: { ...dd, auf: [...a] } }; } }) };
+  tippen: (o, id) => T.bausteinAendern(o, { f: dd => { const n = T.stufeAus(id) || (id === 'neu' ? dd.niveau || '2' : null); if (n) return { d: id !== 'neu' && n === dd.niveau ? dd : { ...dd, ...fall(n, werteVon(dd)), niveau: n, leer: false, auf: [] } };
+    if (id === 'l_alle') return { d: { ...dd, auf: (dd.auf || []).length ? [] : ALLE.slice() } }; const a = new Set(dd.auf || []); a.has(id) ? a.delete(id) : a.add(id); return { d: { ...dd, auf: [...a] } }; } }) };
 B.wi_steuer.tippenAuswahl = true;
 const ALLE = ['brutto', 'fahrt', 'home', 'mittel', 'wkSumme', 'wk', 'arbeit', 'weitere', 'vers', 'spende', 'zvE', 'est', 'lohn', 'erg'];
 Object.defineProperty(B.wi_steuer.def, 'werte', { enumerable: true, get: () => ({ ...(T.opts && T.opts.steuerWerte || FASSUNGEN.geltend) }) }); /* zuletzt gewählte Werte für neue Vorlagen */

@@ -10,11 +10,13 @@
   // ---------- 1. Stift-Tipp auf Knöpfe ----------
   /* je Vorlage: welche Teile sind Knöpfe (Stift-Tipp = antippen). Zeilen/Felder, in die man schreibt, bleiben außen vor. */
   const KNOPF = {
-    ln_karten: /^dreh\d+$/, achsvorlage: /^loes$/, ln_kompetenz: /_/, ln_tagebuch: /_/, ln_lernzeit: /^ok\d+$/,
+    ln_karten: /^dreh\d+$/, achsvorlage: /./, ln_kompetenz: /_/, ln_tagebuch: /_/, ln_lernzeit: /^ok\d+$/,
     ms_mindmap: /^u\d+$/, ms_lernplan: /^k\d+$/, al_auftrag: /^so_/, al_stationen: /^ok\d+$/, al_tagesplan: /^(ok|sy)\d+$/,
-    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/, ma_einheiten: /^(e\d+|uv|un|gr)$/, ma_teilbar: /^p\d+$/, kl_projekt: /^z\d+$/, tb: /./, wi_steuer: /./, sachaufgabe: /./, stadtplan: /./, gehalt: /./, rechnungsblatt: /./, ueberweisung: /./, vertrag: /./
+    it_binaer: /^b\d+$/, blitzlicht: /^o\d+$/, ma_einheiten: /^(e\d+|uv|un|gr|neu|l_alle|stufe_\d)$/, ma_teilbar: /^(p\d+|neu|l_alle|stufe_\d)$/, kl_projekt: /^z\d+$/, tb: /./, wi_steuer: /./, sachaufgabe: /./, stadtplan: /./, gehalt: /./, rechnungsblatt: /./, ueberweisung: /./, vertrag: /./
 
   };
+  /* Aufgaben: die Leiste oben (Sterne, Neue Zahlen, Alle Lösungen) lässt sich überall auch mit dem Auswahl-Werkzeug antippen */
+  for (const k of ['ma_vier', 'de_gedicht', 'de_rollen', 'en_dialog', 'en_hoeren', 'nw_kreuzung', 'nw_stammbaum', 'hw_rezept', 'gehalt', 'rechnungsblatt', 'ueberweisung', 'vertrag', 'sachaufgabe', 'stadtplan', 'achsvorlage', 'wi_steuer', 'ma_einheiten', 'ma_teilbar', 'zahlenmauer']) if (B[k]) B[k].tippenAuswahl = true;
   /* aufgerufen aus eingabe.js, wenn der Stift schreiben würde. schreib() startet den normalen Strich. */
   T.stiftKnopf = (P, o, wx, wy, schreib) => {
     const re0 = o && (KNOPF[o.k] || (B[o.k] || {}).stiftKnopf), erarb = o && o.d && o.d.erarbeiten, re = (re0 || erarb) && { test: id => !!(re0 && re0.test(id)) || (!!erarb && id === 'talle') }, Bt = re && B[o.k]; /* talle = Knopf „Alle Lösungen“ (erarbeiten.js) */ if (!Bt || !Bt.tippen || !T.teilAtAlle) return null;

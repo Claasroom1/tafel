@@ -17,6 +17,9 @@ const tsd = s => s.replace(/\./g, '\u00a0'), zahl = (v, n = 8) => tsd((+v).toLoc
 const wahl = a => a[Math.floor(Math.random() * a.length)], um = (l, k) => ({ l, f: dd => ({ d: { ...dd, [k]: !dd[k] } }) });
 const tippe = (o, fn) => T.bausteinAendern(o, { f: dd => ({ d: fn({ ...dd }) }) });
 
+/* Aufgabenleiste wie bei der Vierfeldertafel: Sterne, Neue Zahlen, Alle Lösungen */
+const mitLeiste = (g, P, d, offen) => { const b = T.feldbau({}, P, g.w); b.kopf('', [['stufe', '★'.repeat(+d.niveau || 2)], ['neu', 'Neue Zahlen'], ...(d.erarbeiten ? [] : [['l_alle', offen ? 'Verdecken' : 'Alle Lösungen', 1]])], 18); return { ...g, svg: g.svg.replace(/<\/svg>\s*$/, () => '<g class="leiste">' + b.s + '</g></svg>'), teile: [...(g.teile || []), ...b.teile] }; };
+
 /* ---------- Mathe: Einheitentreppe ---------- */
 const GROESSEN = { laenge: ['Länge', ['km', 'm', 'dm', 'cm', 'mm'], [1000, 10, 10, 10], ['Kilometer', 'Meter', 'Dezimeter', 'Zentimeter', 'Millimeter']],
   flaeche: ['Fläche', ['km²', 'ha', 'a', 'm²', 'dm²', 'cm²', 'mm²'], [100, 100, 100, 100, 100, 100], ['', 'Hektar', 'Ar', '', '', '', '']],
@@ -25,6 +28,9 @@ const GROESSEN = { laenge: ['Länge', ['km', 'm', 'dm', 'cm', 'mm'], [1000, 10, 
   zeit: ['Zeit', ['d', 'h', 'min', 's'], [24, 60, 60], ['Tag', 'Stunde', 'Minute', 'Sekunde']] };
 const GS = d => GROESSEN[d.groesse] || GROESSEN.laenge, idx = (v, n, std) => { const i = Math.round(+v); return i >= 0 && i < n ? i : std; };
 const naechsteGroesse = dd => { const k = Object.keys(GROESSEN), g = k[(k.indexOf(dd.groesse) + 1) % k.length]; return { ...dd, groesse: g, von: g === 'flaeche' ? 3 : 1, nach: g === 'flaeche' ? 5 : 2, wert: '3', zielDran: false }; };
+/* ★ Nachbareinheit, ganze Zahlen · ★★ ein oder zwei Stufen, auch Kommazahlen · ★★★ zwei oder drei Stufen, Kommazahlen */
+const einheitNeu = (dd, n = dd.niveau || '2') => { const [, E, F] = GS(dd), zeit = dd.groesse === 'zeit', sch = Math.min(F.length, n === '1' ? 1 : n === '2' || zeit ? wahl([1, 2]) : wahl([2, 3])), a = Math.floor(Math.random() * (F.length - sch + 1)), b = a + sch, k = F.slice(a, b).reduce((x, y) => x * y, 1);
+  const v = wahl(zeit ? (n === '1' ? [2, 3, 4, 5, 10] : n === '2' ? [2, 3, 5, 6, 7] : [1.5, 2.5, 0.5, 3.5]) : n === '1' ? [2, 3, 4, 5, 7, 8, 12, 20] : n === '2' ? [2, 7, 12, 0.5, 1.5, 2.4, 25] : [0.4, 1.25, 3.07, 0.75, 6.2, 12.5]), ab = Math.random() < 0.55; return { ...dd, niveau: n, wert: zahl(ab ? v : v * k).replace(/\s/g, ''), von: ab ? a : b, nach: ab ? b : a, zielDran: false, ergebnis: false }; };
 B.ma_einheiten = { name: 'Einheitentreppe', gruppe: 'Mathe', def: { groesse: 'laenge', wert: '3,5', von: 1, nach: 3, faktoren: true, ergebnis: true },
   felder: [{ k: 'groesse', l: 'Größe', typ: 'auswahl', opts: Object.entries(GROESSEN).map(([k, g]) => [k, g[0]]) }, { k: 'wert', l: 'Zahl zum Umrechnen', typ: 'text' }, { k: 'faktoren', l: 'Umrechnungszahlen zeigen', typ: 'check' }, { k: 'ergebnis', l: 'Ergebnis zeigen', typ: 'check' }],
   gen: (d, P) => {
@@ -43,16 +49,15 @@ B.ma_einheiten = { name: 'Einheitentreppe', gruppe: 'Mathe', def: { groesse: 'la
     s += ka(30, yE, W - 60, 66, P.ink === '#1a1a1a' ? '#f1f5f9' : 'rgba(255,255,255,.1)', 'none', 0, 12) + knopf(W / 2 - 62 - kb, E[von], BLAU, 'uv') + fe(W / 2 - 76 - kb, yE + 34, zahl(v), 34, P.ink, { e: 1, b: 1 }) + fe(W / 2 - 34, yE + 34, '=', 34, P.ink, { m: 1, b: 1 }) + (d.ergebnis && von !== nach ? t(W / 2, yE + 34, gl, glG, P.ink, { b: 1 }) : ka(W / 2 - 4, yE + 10, 150, 46, 'none', GRAU, 2, 8, 'stroke-dasharray="6 5"'));
     const xn = W / 2 + (d.ergebnis && von !== nach ? Math.max(146, glB) + 14 : 160); s += knopf(xn, E[nach], GRUEN, 'un');
     teile.push({ id: 'erg', x: W / 2 - 10, y: yE, w: xn - W / 2, h: 66 });
-    s += ka(W - 250, 20, 220, 46, 'none', GRAU, 2, 10) + fe(W - 150, 44, name, 24, P.ink, { m: 1, b: 1 }) + pf(`M${W - 60} 39l8 9l8 -9`, 'none', P.ink, 3); teile.push({ id: 'gr', x: W - 250, y: 16, w: 220, h: 54 });
-    return { ...blatt(W, yE + 84, '📏 Einheiten umrechnen', s, P), teile };
+    s += ka(W - 250, 86, 220, 46, 'none', GRAU, 2, 10) + fe(W - 150, 110, name, 24, P.ink, { m: 1, b: 1 }) + pf(`M${W - 60} 105l8 9l8 -9`, 'none', P.ink, 3); teile.push({ id: 'gr', x: W - 250, y: 82, w: 220, h: 54 });
+    return mitLeiste({ ...blatt(W, yE + 84, '📏 Einheiten umrechnen', s, P), teile }, P, d, d.ergebnis);
   },
   /* Einheit in der Rechenzeile antippen = nächste Einheit (uv = blau, un = grün); oben rechts = nächste Größe; Stufe antippen: abwechselnd Start und Ziel */
-  tippen: (o, id) => tippe(o, d => { if (id === 'erg') return { ...d, ergebnis: !d.ergebnis }; if (id === 'gr') return naechsteGroesse(d);
+  tippen: (o, id) => tippe(o, d => { if (id === 'neu') return einheitNeu(d); if (T.stufeAus(id)) return T.stufeAus(id) === (d.niveau || '2') ? d : einheitNeu(d, T.stufeAus(id)); if (id === 'erg' || id === 'l_alle') return { ...d, ergebnis: !d.ergebnis }; if (id === 'gr') return naechsteGroesse(d);
     const n = GS(d)[1].length, v = idx(d.von, n, 0), z = idx(d.nach, n, 1), weiter = (a, b) => { const q = (a + 1) % n; return q === b ? (q + 1) % n : q; };
     if (id === 'uv') return { ...d, von: weiter(v, z), zielDran: false }; if (id === 'un') return { ...d, nach: weiter(z, v), zielDran: false };
     const i = +id.slice(1); return d.zielDran ? { ...d, nach: i, zielDran: false } : { ...d, von: i, zielDran: true }; }) };
-B.ma_einheiten.schnell = [{ l: '🎲 Neue Aufgabe', f: dd => { const [, E, F] = GS(dd), a = Math.floor(Math.random() * F.length), b = Math.min(F.length, a + 1 + Math.floor(Math.random() * 2)), k = F.slice(a, b).reduce((x, y) => x * y, 1), zeit = dd.groesse === 'zeit';
-    const v = wahl(zeit ? [2, 3, 4, 5, 10] : [2, 3, 7, 12, 0.5, 1.5, 2.4, 25]), ab = Math.random() < 0.55; return { d: { ...dd, wert: zahl(ab ? v : v * k).replace(/\s/g, ''), von: ab ? a : b, nach: ab ? b : a, zielDran: false, ergebnis: false } }; } },
+B.ma_einheiten.schnell = [{ l: '🎲 Neue Aufgabe', f: dd => ({ d: einheitNeu(dd) }) },
   um('👁 Ergebnis ein/aus', 'ergebnis'), um('· Umrechnungszahlen ein/aus', 'faktoren'),
   { l: '➡ Nächste Größe', f: dd => { const k = Object.keys(GROESSEN), g = k[(k.indexOf(dd.groesse) + 1) % k.length]; return { d: { ...dd, groesse: g, von: g === 'flaeche' ? 3 : 1, nach: 2 + (g === 'flaeche' ? 3 : 0), wert: '3', zielDran: false } }; } }];
 
@@ -96,14 +101,16 @@ B.ma_winkel.schnell = [um('🏷 Namen ein/aus', 'namen'), um('° Gradbereiche ei
 const quer = z => String(z).split('').reduce((a, b) => a + +b, 0);
 const TEILER = [[2, 'Die letzte Ziffer ist 0, 2, 4, 6 oder 8.', z => 'letzte Ziffer ' + z % 10], [3, 'Die Quersumme ist durch 3 teilbar.', z => 'Quersumme ' + quer(z)], [4, 'Die Zahl aus den letzten beiden Ziffern ist durch 4 teilbar.', z => 'letzte Ziffern ' + String(z % 100).padStart(2, '0')], [5, 'Die letzte Ziffer ist 0 oder 5.', z => 'letzte Ziffer ' + z % 10],
   [6, 'Die Zahl ist durch 2 und durch 3 teilbar.', z => (z % 2 ? 'nicht ' : '') + 'durch 2, ' + (z % 3 ? 'nicht ' : '') + 'durch 3'], [9, 'Die Quersumme ist durch 9 teilbar.', z => 'Quersumme ' + quer(z)], [10, 'Die letzte Ziffer ist 0.', z => 'letzte Ziffer ' + z % 10]];
+/* ★ zwei- und dreistellig · ★★ drei- und vierstellig · ★★★ fünfstellig */
+const teilbarNeu = (d, n = d.niveau || '2') => { const m = wahl([2, 3, 4, 5, 6, 9, 10, 12, 36, 45, 60, 90]), [a, b] = { 1: [30, 400], 2: [400, 9999], 3: [10000, 99999] }[n], lo = Math.ceil(a / m), hi = Math.floor(b / m); return { ...d, niveau: n, zahl: String(m * (lo + Math.floor(Math.random() * (hi - lo + 1)))), auf: [] }; };
 B.ma_teilbar = { name: 'Teilbarkeitsregeln', gruppe: 'Mathe', def: { zahl: '2316', offen: [], regeln: true }, felder: [{ k: 'zahl', l: 'Zahl zum Prüfen', typ: 'text' }, { k: 'regeln', l: 'Regeln zeigen', typ: 'check' }],
   gen: (d, P) => { const W = 1160, z = Math.max(1, Math.round(Math.abs(num(String(d.zahl).replace(/[.\s]/g, ''), 2316)))), auf = new Set(d.auf || []), teile = [], C = [BLAU, GRUEN, ORANGE, ROT, LILA, TUERKIS, GRAU]; let s = ka(20, 78, W - 40, 48, '#1f2937') + fe(36, 102, 'teilbar durch', 22, '#fff', { b: 1 }) + fe(210, 102, 'Regel', 22, '#fff', { b: 1 }) + fe(800, 102, 'Prüfe: ' + zahl(z), 24, '#ffe08a', { b: 1 });
     TEILER.forEach(([n, r, w], i) => { const y = 134 + i * 66, ja = z % n === 0, c = C[i]; s += ka(20, y, W - 40, 58, c + (P.ink === '#1a1a1a' ? '14' : '44')) + ka(20, y, 160, 58, c) + fe(100, y + 30, n, 32, '#fff', { m: 1, b: 1 }) + (d.regeln ? t(206, y + 30, r, 21, P.ink) : li(206, y + 44, 770, y + 44, GRAU, 1.5, 'stroke-dasharray="6 6"')) + li(784, y + 8, 784, y + 50, GRAU, 1.5);
       if (auf.has(i)) s += `<circle cx="820" cy="${y + 29}" r="18" fill="${ja ? GRUEN : ROT}"/>` + (ja ? pf(`M811 ${y + 30}l7 8l12 -16`, 'none', '#fff', 4) : pf(`M812 ${y + 21}l16 16M828 ${y + 21}l-16 16`, 'none', '#fff', 4)) + fe(850, y + 30, w(z), 20, P.ink); else s += ka(800, y + 9, 316, 40, 'none', GRAU, 2, 8, 'stroke-dasharray="6 5"') + fe(958, y + 30, 'ja oder nein?', 19, P.ink, { m: 1 });
       teile.push({ id: 'p' + i, x: 786, y, w: 354, h: 58 }); });
-    return { ...blatt(W, 134 + 7 * 66 + 10, '➗ Teilbarkeitsregeln', s, P), teile }; },
-  tippen: (o, id) => tippe(o, d => { const s = new Set(d.auf || []), i = +id.slice(1); s.has(i) ? s.delete(i) : s.add(i); return { ...d, auf: [...s] }; }) };
-B.ma_teilbar.schnell = [{ l: '🎲 Neue Zahl', f: dd => ({ d: { ...dd, zahl: String(wahl([2, 3, 4, 5, 6, 9, 10, 12, 36, 45, 60, 90]) * (11 + Math.floor(Math.random() * 190))), auf: [] } }) }, { l: '👁 Alles aufdecken / verdecken', f: dd => ({ d: { ...dd, auf: (dd.auf || []).length ? [] : TEILER.map((_, i) => i) } }) }, um('📋 Regeln ein/aus', 'regeln')];
+    return mitLeiste({ ...blatt(W, 134 + 7 * 66 + 10, '➗ Teilbarkeitsregeln', s, P), teile }, P, d, auf.size); },
+  tippen: (o, id) => tippe(o, d => { if (id === 'neu') return teilbarNeu(d); if (T.stufeAus(id)) return T.stufeAus(id) === (d.niveau || '2') ? d : teilbarNeu(d, T.stufeAus(id)); if (id === 'l_alle') return { ...d, auf: (d.auf || []).length ? [] : TEILER.map((_, i) => i) }; const s = new Set(d.auf || []), i = +id.slice(1); s.has(i) ? s.delete(i) : s.add(i); return { ...d, auf: [...s] }; }) };
+B.ma_teilbar.schnell = [{ l: '🎲 Neue Zahlen', f: dd => ({ d: teilbarNeu(dd) }) }, { l: '👁 Alles aufdecken / verdecken', f: dd => ({ d: { ...dd, auf: (dd.auf || []).length ? [] : TEILER.map((_, i) => i) } }) }, um('📋 Regeln ein/aus', 'regeln')];
 
 /* ---------- Mathe: Dreisatz-Tabelle ---------- */
 B.ma_dreisatz = { name: 'Dreisatz-Tabelle', gruppe: 'Mathe', def: { g1: 'Hefte', g2: 'Preis in €', a: '3', b: '4,50', c: '5', anti: false, zu: [], leer: false },
