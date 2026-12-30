@@ -253,16 +253,12 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 #seitenPille #seitenAuf svg { width: 18px; height: 18px; opacity: .7; transition: transform .2s; } #seitenPille #seitenAuf.on { background: var(--acc-soft); } #seitenPille #seitenAuf.on svg { transform: rotate(180deg); }
 #seitenPille #zoomInfo { min-width: 64px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; } #seitenPille .fest-text { display: none; } #seitenPille #navFest.on { background: var(--acc); color: var(--acc-ct); }
 #seitenPille #t_neu > span, #seitenPille #t_neu .lbl { display: none; }
-#kontext.seitenleiste :is(.nav-in, .tool) { min-width: 50px; height: 50px; border: 0; background: transparent; color: inherit; border-radius: var(--r2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
-#kontext.seitenleiste :is(.nav-in, .tool):hover { background: var(--surface2); } #kontext.seitenleiste .tool:disabled { opacity: .3; } #kontext.seitenleiste :is(#t_prev, #t_next) > span { display: none; }
-#kontext.seitenleiste svg { width: 24px; height: 24px; } #kontext.seitenleiste #seiteBtn { font-weight: 700; } #kontext.seitenleiste .nav-in.gesperrt { opacity: .4; }
 #navFest.halb.on { background: var(--acc-soft) !important; color: var(--text) !important; box-shadow: inset 0 0 0 2px var(--acc); }
 .fest-liste { display: flex; flex-direction: column; gap: 6px; min-width: 270px; } .fest-wahl { display: flex !important; align-items: center; gap: 12px; text-align: left; justify-content: flex-start !important; }
 .fest-wahl span { display: flex; flex-direction: column; } .fest-wahl small { font-weight: 400; opacity: .75; } .fest-wahl svg { width: 24px; height: 24px; flex: none; }
 /* Dock links oder rechts: das Seitenfeld nimmt den Platz des früheren Zoomfelds ein */
 :root[data-bedien="dock"] body.seite-links #seitenPille { bottom: 14px !important; }
 @media (max-width: 1300px) { :root[data-bedien="dock"] body.seite-links #seitenPille { bottom: 178px !important; } }
-#kontext.seitenleiste { width: max-content; }
 /* ☆ an Kategorien (links) und Teilbereichen (Chips): ganze Kategorie als Favorit */
 :root[data-bedien] #dock .gruppen .kat, :root[data-bedien] #dock .ein-teile .chip { position: relative; }
 :root[data-bedien] #dock .gruppen .kat .fav-stern { position: absolute; top: 50%; right: 4px; bottom: auto; transform: translateY(-50%); width: 34px; height: 34px; font-size: 19px; display: grid; place-items: center; opacity: .35; }
@@ -270,8 +266,6 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 :root[data-bedien] #dock .ein-teile .chip:has(.fav-stern) { padding-right: 34px; } :root[data-bedien] #dock .ein-teile .chip .fav-stern { position: absolute; right: 4px; top: 50%; bottom: auto; transform: translateY(-50%); width: 28px; height: 28px; font-size: 16px; display: grid; place-items: center; }
 .nr.heft { background: var(--acc-soft, #fdf0cf); min-height: 112px; } .nr.heft span { color: var(--text); }
 /* Seitenleiste öffnet über dem Seitenfeld (links bzw. auf der Seite des Seitenfelds) */
-:root[data-bedien="dock"] body:not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { left: 14px; transform: none; }
-@media (min-width: 1641px) { :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { bottom: 88px; } }
 #seitenPille #hgAuf svg { width: 22px; height: 22px; color: var(--acc-text, #b37a00); }
 #seitenPille #navFolie.on { background: var(--acc); color: var(--acc-ct); }
 /* Formen-Leiste: gleiche Form, Größe und Lage wie die Optionsleiste von Stift, Schwamm … */
@@ -301,7 +295,6 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 @media (max-width: 1020px) { :root[data-bedien="dock"] #toolbar .tool { width: 46px !important; } :root[data-bedien="dock"] #toolbar #t_einfuegen { width: 56px !important; } }
 :root[data-bedien="dock"] :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 8px) !important; }
 :root[data-bedien="dock"] body.leisteOben :is(#kontext, #formLeiste) { bottom: auto !important; top: calc(var(--dockOben) + 60px) !important; }
-@media (min-width: 1641px) { :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) #kontext.seitenleiste { bottom: calc(var(--dockOben) + 8px) !important; } }
 @media (max-width: 1640px) {
   :root[data-bedien="dock"] body:not(.leisteOben) :is(#seitenPille, #zoomPille) { bottom: calc(var(--dockOben) + 4px); }
   :root[data-bedien="dock"] body:not(.leisteOben):not(.seite-links):not(.seite-rechts) :is(#kontext, #formLeiste) { bottom: calc(var(--dockOben) + 74px) !important; }
@@ -331,8 +324,6 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 :root[data-bedien="dock"] #kontext #farben { gap: 6px !important; }
 :root[data-bedien="dock"] #kontext .sz { width: 38px !important; height: 40px !important; }
 :root[data-bedien="dock"] #kontext .tr { height: 26px; }
-:root[data-bedien="dock"] #kontext.seitenleiste :is(.nav-in, .tool) { height: 40px; min-width: 40px; padding: 0 10px; font-size: 14px; }
-:root[data-bedien="dock"] #kontext.seitenleiste svg { width: 20px; height: 20px; }
 :root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-zeile { padding: 4px 8px; border-radius: 16px; }
 :root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-k { min-height: 40px; font-size: 14px; padding: 0 10px; border-radius: 12px; }
 :root[data-bedien="dock"] #schnellLeiste.waagerecht .fl-k svg { width: 19px; height: 19px; }
@@ -386,3 +377,8 @@ body:has(#aufleiste.aktiv[style*="flex"]) #kontext { display: none !important; }
 .ein-fach { margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } .ein-fach > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; font-size: 16px; font-weight: 600; cursor: pointer; list-style: none; }
 .ein-fach > summary::-webkit-details-marker { display: none; } .ein-fach > summary::before { content: ''; width: 8px; height: 8px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; } .ein-fach[open] > summary::before { transform: rotate(45deg); }
 .ein-fach > summary small { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 14px; } .ein-fach > .tiles { padding: 4px 10px 12px; }
+/* Seitenliste über der Seitenzahl: unten Blättern, Alles zeigen, Anfang */
+.film-fuss { flex: none; display: flex; align-items: center; gap: 2px; border-top: 1px solid var(--line); padding-top: 6px; }
+#film .film-fuss :is(.tool, .nav-in) { height: 46px; min-width: 38px; padding: 0 6px; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+#film .film-fuss .nav-in { flex: 1 1 auto; } #film .film-fuss :is(.tool, .nav-in) svg { width: 20px; height: 20px; }
+:root[data-bedien="rand"] .sl-t { display: none; }

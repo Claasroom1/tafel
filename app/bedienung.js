@@ -43,7 +43,7 @@ function rahmen() {
   $('nav').append(h('button', { id: 'navFest', onclick: e => bd.festUm(e.currentTarget) }));
   for (const id of ['kontext', 'seitenPille', 'zoomPille', 'film']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
   /* auf der Tafel weiterarbeiten schließt das Optionsfeld und macht die Seitenleiste schmal (nochmals aufs Werkzeug tippen öffnet es wieder) */
-  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (sAuf) { sAuf = false; kSig = ''; bd.kontext(); zahlZeigen(); } if (S.tool !== 'auswahl' && !kAus && !(T.opts.kontextFest && ['stift', 'marker', 'radierer', 'text'].includes(S.tool))) { kAus = true; kSig = ''; bd.kontext(); } }, true); /* 📌 fixierte Stiftleiste bleibt offen */
+  document.addEventListener('pointerdown', e => { if (!e.target || e.target.id !== 'cOver') return; filmGross(false); if (!rand()) { bd.kontext(); zahlZeigen(); } if (S.tool !== 'auswahl' && !kAus && !(T.opts.kontextFest && ['stift', 'marker', 'radierer', 'text'].includes(S.tool))) { kAus = true; kSig = ''; bd.kontext(); } }, true); /* 📌 fixierte Stiftleiste bleibt offen */
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.board) { e.preventDefault(); bd.suche(); } });
 }
 const NAV = ['navFest', 'zoomInfo', 'navAlles', 'navHome', 'navFolie'];
@@ -57,10 +57,11 @@ bd.nachLeiste = () => {
   festZeigen(); setzeSym('navAlles', 'alles'); setzeSym('navHome', 'start'); if ($('navFolie')) setzeSym('navFolie', 'folie');
   if (rand()) { const liste = h('div', { id: 'filmListe' }); $('film').append(h('div', { class: 'film-kopf' }, h('button', { id: 'filmAuf', class: 'nav-in', onclick: () => filmGross(!$('film').classList.contains('gross')) }, sym('links')), ...teile.slice(0, 3)), liste, teile[3], h('div', { class: 'film-zoom' }, ...zoom)); filmSig = ''; filmGross($('film').classList.contains('gross')); film(); }
   else { /* Dock: Seiten antippen klappt die große Seitenliste darüber auf */
-    /* kleines Seitenfeld: Seitenzahl (öffnet die Seitenleiste), neue Seite, Schloss, Zoom – der Rest liegt in der Seitenleiste */
-    $('tLager').append(teile[0], teile[1], teile[2], h('button', { id: 'filmAuf', class: 'nav-in', title: 'Alle Seiten: löschen, duplizieren, umsortieren', onclick: () => { const g = !$("film").classList.contains("gross"); if (g) bd.seitenLeiste(false); filmGross(g); } }, sym('hoch2')), ...zoom.filter(z => !['navFest', 'zoomInfo', 'navFolie'].includes(z.id)));
-    $('seitenPille').append(h('button', { id: 'seitenAuf', class: 'nav-in', title: 'Seiten: blättern, Hintergrund, alle Seiten, Ansicht', onclick: () => bd.seitenLeiste() }, h('span', { class: 'sa-zahl' }), sym('hoch2')), h('button', { id: 'hgAuf', class: 'nav-in', title: 'Hintergrund und Seiten (kariert, liniert, Farbe …)', 'aria-label': 'Hintergrund', onclick: () => { bd.seitenLeiste(false); I().seitenPop(); } }, sym('palette')), teile[3], $('navFolie') || '', $('navFest'), $('zoomInfo'));
-    $('film').append(h('div', { id: 'filmListe' })); filmSig = ''; filmGross(false); zahlZeigen(); }
+    /* kleines Seitenfeld: Seitenzahl (öffnet nach oben alle Seiten, darunter Blättern, Alles zeigen, Anfang), neue Seite, Schloss, Zoom */
+    $('tLager').append(teile[1], ...zoom.filter(z => !['navFest', 'zoomInfo', 'navFolie', 'navAlles', 'navHome'].includes(z.id)));
+    const mit = (id, txt) => { const e = $(id); if (e && !e.querySelector('.sl-t')) e.append(h('span', { class: 'sl-t' }, txt)); return e || ''; };
+    $('seitenPille').append(h('button', { id: 'seitenAuf', class: 'nav-in', title: 'Alle Seiten: blättern, umsortieren, duplizieren, löschen', onclick: () => bd.seitenLeiste() }, h('span', { class: 'sa-zahl' }), sym('hoch2')), h('button', { id: 'hgAuf', class: 'nav-in', title: 'Hintergrund und Seiten (kariert, liniert, Farbe …)', 'aria-label': 'Hintergrund', onclick: () => { bd.seitenLeiste(false); I().seitenPop(); } }, sym('palette')), teile[3], $('navFolie') || '', $('navFest'), $('zoomInfo'));
+    $('film').append(h('div', { id: 'filmListe' }), h('div', { class: 'film-fuss' }, teile[0], mit('navAlles', 'Alles zeigen'), mit('navHome', 'Anfang'), teile[2])); filmSig = ''; filmGross(false); zahlZeigen(); }
   heftReiter(); kSig = ''; bd.kontext();
 };
 let heftBeob = null;
@@ -162,29 +163,24 @@ bd.mehr = el => {
 /* Vorhang bedeckt die ganze Tafel; die Randleiste bleibt frei */
 bd.vorhangFlaeche = () => { const l = T.opts.leisteSeite === 'links' ? $('toolbar').offsetWidth : 0, r = T.opts.leisteSeite === 'rechts' ? $('toolbar').offsetWidth : 0, ox = Math.max(l, T.ox); return [ox, 0, innerWidth - ox - r, innerHeight]; };
 /* ---------- Optionsleiste: zeigt nur, was zum gewählten Werkzeug gehört ---------- */
-let kSig = '', kAus = false, sAuf = false;
-bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; sAuf = false; kSig = ''; bd.kontext(); };
-/* Dock: Seitenzahl im kleinen Seitenfeld öffnet die Seitenleiste (Blättern, Hintergrund, Seitenliste, Ansicht) an Stelle der Optionsleiste */
-const SEITEN_EL = ['t_prev', 'seiteBtn', 't_next', 'filmAuf', 'navAlles', 'navHome'];
-bd.seitenLeiste = an => { sAuf = an == null ? !sAuf : !!an; if (sAuf) filmGross(false); kSig = ''; bd.kontext(); zahlZeigen(); };
-function zahlZeigen() { const b = $('seitenAuf'); if (!b || !S.board) return; const z = (S.page + 1) + ' / ' + S.board.pages.length, s = b.querySelector('.sa-zahl'); if (s.textContent !== z) s.textContent = z; b.classList.toggle('on', sAuf); b.setAttribute('aria-expanded', sAuf); }
+let kSig = '', kAus = false, werkzeugZuletzt = '';
+const seitenOffen = () => !rand() && !!$('film') && $('film').classList.contains('gross');
+bd.kontextUm = nochmal => { kAus = nochmal ? !kAus : false; if (seitenOffen()) { filmGross(false); zahlZeigen(); } kSig = ''; bd.kontext(); };
+/* Dock: Seitenzahl im kleinen Seitenfeld öffnet nach oben gleich die Liste aller Seiten; die Optionsleiste ist so lange zu */
+bd.seitenLeiste = an => { if (rand()) return; filmGross(an == null ? !seitenOffen() : !!an); kSig = ''; bd.kontext(); zahlZeigen(); };
+function zahlZeigen() { const b = $('seitenAuf'); if (!b || !S.board) return; const z = (S.page + 1) + ' / ' + S.board.pages.length, s = b.querySelector('.sa-zahl'); if (s.textContent !== z) s.textContent = z; b.classList.toggle('on', seitenOffen()); b.setAttribute('aria-expanded', seitenOffen()); }
 bd.kontext = () => {
   const k = $('kontext'); if (!k || !T.int) return;
   const X = I(), t = S.tool, selN = S.sel ? [...S.sel.ids].join() : '', fk = X.curKind() === 'marker' ? 'marker' : 'stift', gk = X.curKind();
-  const seiten = sAuf && !rand() && !!S.board && !document.querySelector('#schnellLeiste');
-  const zu = !seiten && (!S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t));
-  const sig = zu ? 'zu' : seiten ? 'seiten|' + festArt() : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, festArt(), !!T.opts.kontextFest, document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() + T.page().items.filter(i => S.sel.ids.has(i.id)).map(i => i.grp || '-').join() : ''].join('|');
+  if (t !== werkzeugZuletzt) { werkzeugZuletzt = t; if (seitenOffen()) { filmGross(false); zahlZeigen(); } } /* anderes Werkzeug gewählt: Seitenliste zu, Optionen auf */
+  const zu = seitenOffen() || (!S.board || (kAus && t !== 'auswahl') || X.formLeisteAuf() || !!document.querySelector('#schnellLeiste') || (t === 'auswahl' && !selN && !X.hatAblage()) || !['stift', 'marker', 'radierer', 'auswahl', 'hand', 'text'].includes(t));
+  const sig = zu ? 'zu' : [t, S.stiftArt, S.farbe[fk], S.groesse[gk], S.radModus, T.opts.stiftEffekt, T.opts.formAus, T.opts.doppeltipp, selN, X.hatAblage(), X.leisteFarben(fk).join(), T.opts.leisteSeite, festArt(), !!T.opts.kontextFest, document.documentElement.dataset.theme, t === 'auswahl' && selN ? T.page().items.filter(i => S.sel.ids.has(i.id) && i.fest).length + '' + bd.durchAn() + T.page().items.filter(i => S.sel.ids.has(i.id)).map(i => i.grp || '-').join() : ''].join('|');
   if (sig === kSig) return; kSig = sig;
-  for (const id of SEITEN_EL) { const e = $(id); if (e && k.contains(e)) $('tLager').append(e); }
-  k.classList.toggle('auf', !zu); k.classList.toggle('seitenleiste', seiten); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
+  k.classList.toggle('auf', !zu); if (zu) { if (t !== 'radierer') k.querySelectorAll('#farben,#groessen').forEach(e => $('tLager').append(e)); return; }
   const alt = { f: $('farben'), g: $('groessen') };
   for (const e of [alt.f, alt.g]) if (e) $('tLager').append(e);
   k.innerHTML = '';
   const tr = () => h('i', { class: 'tr' }), kn = (txt, on, fn, title, s) => h('button', { class: 'ko' + (on ? ' on' : ''), title: title || '', onclick: fn }, s ? sym(s) : '', txt ? h('span', {}, txt) : '');
-  if (seiten) { const el = id => $(id) || '', mit = (id, txt) => { const e = $(id); if (e && txt && !e.querySelector('.sl-t')) e.append(h('span', { class: 'sl-t' }, txt)); return e || ''; };
-    k.append(h('div', { class: 'ko-gr' }, el('t_prev'), el('seiteBtn'), el('t_next')), tr(), h('div', { class: 'ko-gr' }, mit('filmAuf', 'Alle Seiten')), tr(),
-      h('div', { class: 'ko-gr' }, mit('navAlles', 'Alles zeigen'), mit('navHome', 'Anfang')));
-    return; }
   const neu = () => { kSig = ''; X.updateToolbar(); bd.kontext(); };
   const setzeArt = a => () => { S.stiftArt = a; T.opts.stiftArt = a; T.saveOpts(); X.setTool('stift'); neu(); };
   const farben = () => { const f = alt.f; f.innerHTML = ''; f.append(...X.leisteFarben(fk).map(c => h('button', { class: 'sw' + (S.farbe[fk] === c ? ' on sw-aktuell' : '') + (X.sehrDunkel(c) ? ' dunkel' : ''), style: { background: c }, title: 'Farbe', 'aria-label': 'Farbe ' + c, onclick: () => { S.farbe[fk] = c; if (S.tool !== fk && S.tool !== 'text') X.setTool(fk); neu(); T.renderOver(); } })),

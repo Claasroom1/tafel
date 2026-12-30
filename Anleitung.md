@@ -29,7 +29,7 @@ Die Kapitel weiter unten stammen aus der bisherigen Anleitung. Die Funktionen si
 | Classroom | **Klasse** (ohne eigene Favoriten stehen dort Timer, Phasentimer, Namen ziehen, Gruppen, Ampel, Sitzplan, Klassenliste) |
 | Hervorheben | **Zeigen** |
 | Feld „Seite“ in der Leiste (Zahl mit Palette: Hintergrund, Inhaltsverzeichnis, Ansicht) | Dock: unten links · Randleiste: Seitenvorschau |
-| Seite löschen, duplizieren, umsortieren | Randleiste: Seitenleiste am Rand antippen, sie wird groß; unter jeder Seite ↑ ↓, Duplizieren und Löschen · Dock: Pfeil im Seitenfeld antippen |
+| Seite löschen, duplizieren, umsortieren | Randleiste: Seitenleiste am Rand antippen, sie wird groß; unter jeder Seite ↑ ↓, Duplizieren und Löschen · Dock: Seitenzahl unten links antippen |
 | 100 %, Alles zeigen, Start, Folie | Dock: unten rechts · Randleiste: unter der Seitenvorschau |
 | 🎬 Video, ✨ Animation, ⇅ Import/Export, 🌓, ⚙, ⛶ | **⋯ Mehr** oben rechts |
 | 💾 Speichern ▾ | ☰ oben links oder **⋯ Mehr › Speichern als …**; Strg+S wie bisher |
