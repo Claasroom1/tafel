@@ -1716,3 +1716,4 @@ body:has(#stundenziel) #aufgKnopf { top: 122px; }
 .aw-menue .sz-gitter { margin-bottom: 4px; }
 .aw-menue .sz-k img { height: 64px; }
 .aw-menue .aw-knoepfe { gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.aw-menue .aw-mehr { width: 100%; margin-top: 4px; }

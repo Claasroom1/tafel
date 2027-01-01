@@ -53,5 +53,6 @@ B.it_werkzeug = { name: 'Werkzeug einzeln', gruppe: 'Technik', def: { art: 'hamm
   tippen: o => T.bausteinAendern(o, { f: dd => ({ d: { ...dd, namen: !dd.namen } }) }) };
 B.it_werkzeug.tippenAuswahl = true;
 B.it_werkzeug.schnell = [{ l: '🎲 Anderes Werkzeug', f: dd => { const a = NAMEN.filter(k => k !== dd.art); return { d: { ...dd, art: a[Math.floor(Math.random() * a.length)], namen: false } }; } }, um('🏷 Name ein/aus', 'namen')];
+T.WERKZEUG_DEFS = DEFS; /* für schrauben.js */
 ET.Technik.unshift('it_werkzeuge', 'it_werkzeuge:leer', 'it_werkzeug');
 })();

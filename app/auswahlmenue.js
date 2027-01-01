@@ -1,6 +1,7 @@
 // Tafel-App 2 – gemeinsames Schwebemenü: Steckt hinter einer Kachel eine Auswahl (Werkzeuge, Einheiten, Würfelnetze, Erklärtafeln …),
 // öffnet sich sofort dasselbe Fenster wie bei Wettersymbolen und Schaltzeichen: Bild antippen = auf die Tafel, neben das zuletzt eingefügte;
 // bleibt offen bis ×. Neue Vorlage mit Auswahl: einen Eintrag in MENUES ergänzen, mehr ist nicht nötig.
+// dazu = weitere Vorlagen im selben Fenster, mehr = Knöpfe für ganze Tafeln, bild = eigenes Vorschaubild.
 'use strict';
 (function () {
 const h = T.h, B = T.BAUSTEINE, KM = T.KACHEL_MENUES = T.KACHEL_MENUES || {}, offen = {};
@@ -35,7 +36,8 @@ const hinweis = t => h('p', { class: 'hint', style: { margin: '6px 0 0', maxWidt
 /* f = Feld · b = Breite auf dem Bildschirm · d = weitere Werte zur Auswahl · name = kurzer Name · gruppen = Zwischenüberschriften */
 const kurz = s => s.replace(/ \(.*\)$/, '');
 const MENUES = {
-  it_werkzeug: { titel: '🛠️ Werkzeuge', f: 'art', b: 340 },
+  it_werkzeug: { titel: '🛠️ Werkzeuge', f: 'art', b: 340, kopf: 'Werkzeuge', dazu: ['it_kopf'] },
+  it_kopf: { titel: '🔩 Schraubenköpfe und Bits', f: 'art', b: 620, kopf: 'Schraubenköpfe und Bits', name: kurz, bild: a => T.SCHRAUBEN.bild(a), mehr: [['it_kopfvergleich', 'Schlitz und Kreuz vergleichen']] },
   ma_einheiten: { titel: '📏 Einheiten umrechnen', f: 'groesse', d: g => ({ wert: g === 'laenge' ? '3,5' : '3', von: g === 'flaeche' ? 3 : 1, nach: g === 'flaeche' ? 5 : g === 'laenge' ? 3 : 2 }) },
   nawi_energiefluss: { titel: '⚡ Energiefluss', f: 'geraet', name: kurz },
   wuerfelnetz: { titel: '🎲 Würfelnetze', f: 'netz', b: 300, name: s => s.replace(/^kein Netz: /, ''), gruppen: [['Würfelnetze', k => /^\d+$/.test(k)], ['Kein Würfelnetz (zum Prüfen)', k => !/^\d+$/.test(k)]] },
@@ -44,14 +46,16 @@ const MENUES = {
   stellenwert: { titel: '🔢 Stellenwerttafel', f: 'bereich' },
   blitzlicht: { titel: '💡 Blitzlicht', f: 'art', name: s => s.replace(/^[^\p{L}]+/u, '') }
 };
-T.auswahlMenue = k => {
-  const M = MENUES[k], id = 'aw-' + k; if (!M || !B[k] || nachVorn(id)) return;
-  const daten = a => ({ ...B[k].def, [M.f]: a, ...(M.d ? M.d(a) : {}) }), name = M.name || (s => s);
-  const setze = a => { const d = daten(a), g = T.genObj(k, d, false), z = T.page().view.z, r = T.viewRect(), m = M.b ? M.b / z / g.w : Math.min(1, (r.x1 - r.x0) * 0.7 / g.w, (r.y1 - r.y0) * 0.7 / g.h);
+T.auswahlMenue = k0 => {
+  const id = 'aw-' + k0; if (!MENUES[k0] || !B[k0] || nachVorn(id)) return;
+  const setze = (k, M, d) => { const g = T.genObj(k, d, false), z = T.page().view.z, r = T.viewRect(), m = M.b ? M.b / z / g.w : Math.min(1, (r.x1 - r.x0) * 0.7 / g.w, (r.y1 - r.y0) * 0.7 / g.h);
     const o = { t: 'o', id: T.uid(), k, d, x: 0, y: 0, w: g.w * m, h: g.h * m, r: 0 }; T.snap(); T.page().items.push(o); platziere(o, offen[id]); };
-  const opts = B[k].felder.find(q => q.k === M.f).opts, kachel = ([a, l]) => h('button', { class: 'sz-k', title: l + ' – antippen: auf die Tafel', onclick: () => setze(a) }, h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(T.genObj(k, daten(a), false).svg), alt: '' }), h('span', {}, name(l)));
-  const inhalt = (M.gruppen || [['', () => true]]).flatMap(([t, fn]) => [t ? h('h3', {}, t) : '', h('div', { class: 'sz-gitter' }, ...opts.filter(q => fn(q[0])).map(kachel))]).filter(Boolean);
-  fenster(id, M.titel, [...inhalt, hinweis(HINWEIS)]);
+  const bild = svg => h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), alt: '' }), sub = (t, l) => [t ? h('h3', {}, t) : '', h('div', { class: 'sz-gitter' }, ...l)];
+  const teil = k => { const M = MENUES[k], daten = a => ({ ...B[k].def, [M.f]: a, ...(M.d ? M.d(a) : {}) }), name = M.name || (s => s), opts = B[k].felder.find(q => q.k === M.f).opts;
+    const kachel = ([a, l]) => h('button', { class: 'sz-k', title: l + ' – antippen: auf die Tafel', onclick: () => setze(k, M, daten(a)) }, bild(M.bild ? M.bild(a) : T.genObj(k, daten(a), false).svg), h('span', {}, name(l)));
+    return [...(M.gruppen || [[M.kopf && (M.dazu || k !== k0) ? M.kopf : '', () => true]]).flatMap(([t, fn]) => sub(t, opts.filter(q => fn(q[0])).map(kachel))),
+      ...(M.mehr || []).map(([kk, l]) => h('button', { class: 'big aw-mehr', onclick: () => setze(kk, {}, { ...B[kk].def }) }, l)), ...(M.dazu || []).filter(q => B[q]).flatMap(teil)]; };
+  fenster(id, MENUES[k0].titel, [...teil(k0).filter(Boolean), hinweis(HINWEIS)]);
 };
 for (const k of Object.keys(MENUES)) KM[k] = () => T.auswahlMenue(k);
 

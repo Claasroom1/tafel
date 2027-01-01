@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 const B = T.BAUSTEINE;
-const ZIELE = k => k !== 'ge_wetter' && (/^(wi_|kl_|de_|en_|ma_|nw_|it_|ge_|re_|me_|be_|mu_notenwerte|mu_takt|mu_instrumente|ku_)/.test(k) || ['dreieckerkl', 'geoerkl', 'schraegerkl'].includes(k));
+const ZIELE = k => !['ge_wetter', 'it_kopf', 'it_kopfvergleich'].includes(k) && (/^(wi_|kl_|de_|en_|ma_|nw_|it_|ge_|re_|me_|be_|mu_notenwerte|mu_takt|mu_instrumente|ku_)/.test(k) || ['dreieckerkl', 'geoerkl', 'schraegerkl'].includes(k));
 const attr = (a, n) => { const m = a.match(new RegExp('(?:^|\\s)' + n + '="([^"]*)"')); return m ? m[1] : null; };
 const messer = document.createElement('canvas').getContext('2d');
 const textBreite = (t, gr, fett) => { messer.font = `${fett ? 700 : 400} ${gr}px "Segoe UI", system-ui, sans-serif`; return messer.measureText(t).width; };
