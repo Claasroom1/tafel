@@ -36,12 +36,15 @@ const drin = (P, [x, y]) => { let i = false; for (let a = 0, b = P.length - 1; a
 const dicht = P => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); return Array.from({ length: n }, (_, j) => [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
 const naechste = (P, q) => { let best = null; P.forEach((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l)), e = Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]); if (!best || e < best.e) best = { e, n: [dy / Math.sqrt(l), -dx / Math.sqrt(l)], i }; }); return best; };
 const merk = {};
-const mechanik = (a, sp = SPIEL) => { const mk = a + sp; if (merk[mk]) return merk[mk];
+/* Köpfe mit vier Armen/Ecken: fast kein Spiel, Kraftstellen mitten auf der Flanke, nie vier Pfeile – sonst entsteht das Bild eines Hakenkreuzes! */
+const VIER = ['ph', 'pz', 'vierkant'];
+const mechanik = (a, sp = VIER.includes(a) ? 1.2 : SPIEL) => { const mk = a + sp; if (merk[mk]) return merk[mk];
   const aussen = a === 'sechskant', kopfU = S[a][2](0), werk = S[a][2](aussen ? -sp : sp), innen = aussen ? kopfU : werk, huelle = aussen ? werk : kopfU, sg = aussen ? -1 : 1, D = dicht(innen), n = S[a][3];
   let al = 0; while (al < 40 && D.every(q => drin(huelle, dreh(q, sg * (al + 0.05) * GR)))) al += 0.05;
   /* der Punkt, der beim Weiterdrehen zuerst anstößt; die übrigen folgen aus der Symmetrie */
   const erst = D.filter(q => !drin(huelle, dreh(q, sg * (al + 0.05) * GR)))[0] || D[0], p0 = aussen ? erst : dreh(erst, al * GR), Hk = aussen ? huelle.map(q => dreh(q, al * GR)) : huelle; let nn = naechste(Hk, p0).n;
   const probe = [p0[0] + nn[0] * 3, p0[1] + nn[1] * 3]; if (drin(Hk, probe) !== aussen) nn = [-nn[0], -nn[1]];
+  if (a === 'ph' || a === 'pz') { p0.splice(0, 2, R * 0.4, 17); nn = [0, 1]; }
   const punkte = winkel(n, w => ({ p: dreh(p0, w), n: dreh(nn, w) })), hebel = Math.abs(p0[0] * nn[1] - p0[1] * nn[0]);
   return merk[mk] = { kopfU, werk, al, punkte, hebel, laenge: sp < SPIEL ? 23500 / (n * hebel) : mechanik(a, 0.6).laenge /* Pfeillänge mit wirklichkeitsnahem Spiel */, sinn: Math.sign(p0[0] * nn[1] - p0[1] * nn[0]) }; };
 T.SCHRAUBEN = { S, mechanik, bild: a => T._svg.doc(400, 400, DEFS + `<g transform="translate(200 200) scale(1.1)">${oben(a, 0, DK)}</g>`) }; /* bild: Vorschau im Auswahlmenü */
@@ -63,7 +66,7 @@ function oben(a, t, drehfarbe) {
     if (stift) s += `<circle r="18" fill="url(#sK)" stroke="${K}" stroke-width="2"/>`; }
   if (zu > 0) { const r = aussen ? 206 : R + 22, e = (-60 + 80 * Math.min(1, zu * 1.2)) * GR, v = -140 * GR, x = r * Math.cos(e), y = r * Math.sin(e), q = (k, o) => { const z = dreh([r + o, 0], e + k); return f(z[0]) + ' ' + f(z[1]); };
     s += pf(`M${f(r * Math.cos(v))} ${f(r * Math.sin(v))}A${r} ${r} 0 ${e - v > Math.PI ? 1 : 0} 1 ${f(x)} ${f(y)}`, 'none', drehfarbe, 5) + pf(`M${q(0.13, 0)}L${q(0, 12)}L${q(0, -12)}Z`, drehfarbe, drehfarbe, 1); }
-  if (da) s += M.punkte.map(({ p, n }) => pfeil(p[0], p[1], p[0] + n[0] * M.laenge, p[1] + n[1] * M.laenge) + `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="8.5" fill="#ffd54a" stroke="${DK}" stroke-width="2.5"/>`).join('');
+  if (da) s += M.punkte.map(({ p, n }, i) => (i ? '' : pfeil(p[0], p[1], p[0] + n[0] * M.laenge, p[1] + n[1] * M.laenge)) + `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="8.5" fill="#ffd54a" stroke="${DK}" stroke-width="2.5"/>`).join('');
   return s;
 }
 /* Schnitt von der Seite, Oberkante des Kopfes bei y = 0 */
@@ -89,7 +92,7 @@ const karte = (W, H, P, s, teile, b) => leiste({ w: W, h: H, teile, svg: T._svg.
 const zeilen = (x, y, w, t, g, c, o) => passe(t, w, 400, g)[0].map((z, i) => tx(x, y + i * g * 1.3, z, g, c, o)).join('');
 const wahl = l => l[Math.floor(Math.random() * l.length)];
 const AUS = (x, y, c) => pfeil(x, y, x + 50, y, DK, 6) + tx(x + 62, y, 'Bit weicht aus', 20, c), weicht = a => a === 'schlitz' || a === 'ph';
-const LEG = (x, y, c, W) => `<circle cx="${x}" cy="${y}" r="8.500" fill="#ffd54a" stroke="${DK}" stroke-width="2.500"/>` + tx(x + 18, y, 'Kraftstelle', 20, c) + pfeil(x + 148, y, x + 204, y) + tx(x + 216, y, 'Kraft auf die Schraube beim Festdrehen' + (W ? ' (überall gleiches Drehmoment)' : ''), 20, c);
+const LEG = (x, y, c, W) => `<circle cx="${x}" cy="${y}" r="8.500" fill="#ffd54a" stroke="${DK}" stroke-width="2.500"/>` + tx(x + 18, y, 'Kraftstelle', 20, c) + pfeil(x + 148, y, x + 204, y) + tx(x + 216, y, 'Kraft beim Festdrehen (' + (W ? 'ein Beispielpfeil, gleiches Drehmoment)' : 'ein Pfeil als Beispiel)'), 20, c);
 const knopfKraft = d => phasen(d.t)[2] ? '↺ Von vorn' : '▶ Kräfte';
 
 /* ---------- Ein Kopf ---------- */
