@@ -2837,7 +2837,7 @@ function schaltzeichenMenue() {
   const setze = art => {
     const o = insertObj('schaltzeichen', { art }), alt = szLetztes && T.page().items.find(i => i.id === szLetztes);
     if (o && alt) { T.replaceItem({ ...o, x: alt.x + alt.w, y: alt.y + (alt.h - o.h) / 2 }); T.render(); } // lückenlos rechts daneben – so entsteht ein Stromkreis
-    if (o) szLetztes = o.id;
+    if (o) { szLetztes = o.id; S.sel = null; T.render(); T.renderOver(); } /* nicht markieren – wie in allen Auswahlmenüs */
   };
   const gitter = h('div', { class: 'sz-gitter' }, ...arten.map(([art, name]) => h('button', { class: 'sz-k', title: name + ' – antippen: auf die Tafel', onclick: () => setze(art) },
     h('img', { src: bild(art), alt: '' }), h('span', {}, name.replace(/ \(.*\)$/, '')))));
